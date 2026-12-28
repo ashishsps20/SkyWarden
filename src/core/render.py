@@ -19,10 +19,11 @@ def annotate(image, boxes):
     scale = max(1, max(image.size) // 480)
     font = ImageFont.load_default(size=max(12, round(max(image.size) / 37)))
     for num, box in reversed(list(enumerate(boxes, 1))):
-        ink, accent, text_color = ALLEGIANCE_COLORS.get(box.allegiance, ALLEGIANCE_COLORS["Unknown"])
+        ink, accent, text_color = ALLEGIANCE_COLORS.get(
+            box.allegiance, ALLEGIANCE_COLORS["Unknown"]
+        )
         left, top, right, bottom = box.xyxy
-        rect = (left, top, right, bottom)
-        draw.rectangle(rect, outline=ink, width=scale * 3)
+        draw.rectangle(box.xyxy, outline=ink, width=scale * 3)
         if min(right - left, bottom - top) > scale * 2:
             draw.rectangle(
                 (left + scale, top + scale, right - scale, bottom - scale),
@@ -44,7 +45,7 @@ def export_csv(boxes, image_size, segments=None):
     if segments is not None and len(segments) != len(boxes):
         raise ValueError("Expected one mask per exported box.")
     stream = StringIO()
-    writer = csv.writer(stream)
+    writer = csv.writer(stream, lineterminator="\n")
     fields = [
         "id",
         "type",
