@@ -11,4 +11,8 @@ Describe the task and the affected step, such as comparing predictions, interpre
 
 ## Suggested change
 
-Explain the behavior you would like to see and how someone could verify it. For a visual change, describe the expected result on a bundled sample at a specific cutoff. For a player change, include a chapter or timestamp. Keep private photos and datasets out of the request.
+Describe the expected result and how to verify it. Use public examples only.
+
+- For a display change, choose `be200.jpg`, `us2.jpg` or `paired.png` and specify the minimum score.
+- For playback, name the player and chapter.
+- For model evaluation, identify the metric, required labels and how the result should appear in the report.

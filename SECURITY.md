@@ -2,7 +2,13 @@
 
 Report suspected vulnerabilities privately. Use **Security → Report a vulnerability** when the repository offers it. If a finding also affects the [upstream project](https://github.com/ashishsps20/SkyWarden), follow its private reporting process.
 
-Include the affected revision, platform, minimal reproduction and impact. Redact tokens, private paths, user photos and sensitive logs. Keep sensitive details out of public issues.
+Include the affected revision, platform, launch command, reproduction steps and impact. Reproduce image issues with a [bundled sample](samples/) when possible. Remove credentials, private photos and local paths from reports and screenshots.
+
+## Model files and reports
+
+Load checkpoints only from a trusted source. The [detector loader](src/core/weights.py) checks the task and label order after loading. A matching digest confirms file identity. It cannot establish who created a file.
+
+Keep raw data, run directories and private mask references out of public reports. Use aggregate test counts and a shortened checkpoint digest when describing a [publication issue](docs/operations/troubleshooting.md#training-and-publication).
 
 ## Running the app
 

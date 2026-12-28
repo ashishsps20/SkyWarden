@@ -1,6 +1,6 @@
 # Contributing to SkyWarden
 
-Start with the [quick start](README.md#quick-start). Keep the Streamlit launcher in [app.py](app.py) and the page and assets in [interface/](src/interface/). Use [core/](src/core/) for model code, [data/](src/data/) for dataset tools and [evaluation/](src/evaluation/) for offline metrics. The [documentation index](docs/README.md) links to each workflow.
+Start with the [quick start](README.md#quick-start). Keep [app.py](app.py) as the root launcher. Put pages and artwork in [src/interface/](src/interface/), model logic in [src/core/](src/core/), converters in [src/data/](src/data/), metrics in [src/evaluation/](src/evaluation/) and automated checks in [src/tests/](src/tests/).
 
 ## Before submitting
 
@@ -13,12 +13,16 @@ Start with the [quick start](README.md#quick-start). Keep the Streamlit launcher
    ```
 
 3. For interface changes, follow the [walkthrough](docs/guides/walkthrough.md). Try the [two-photo sheet](samples/paired.png) at 25%, 80% and 100%. The warning, visible boxes, mask, table and downloads should change together.
-4. For training changes, the separate `python src/tests/smoke_training.py` command runs short synthetic experiments. Keep real datasets and run outputs outside version control.
+4. For publication changes, run `python -m unittest src.tests.test_publication -v`. These tests simulate the model outputs in a temporary checkout. For changes to training itself, `python src/tests/smoke_training.py` runs one CPU epoch per stage on generated images.
 5. Describe the checks performed and any limitations. Include screenshots for UI changes. For third-party code, weights or media, identify the source and the terms that allow redistribution. Review [licensing and reuse](README.md#licensing-and-reuse) before including derived images or recordings.
 
 For category changes, keep the [77 class IDs](docs/guides/dataset.md#aircraft-class-ids) in checkpoint order. Check that every type belongs to exactly one category, and update the lookup tests and documentation together.
 
 Protect human labels and split boundaries. Keep saved validation metrics, new test results and per-photo scores distinct. Changes to mask generation should document the SAM variant and any assumptions about coordinates.
+
+## Model and report changes
+
+Use a new directory under `runs/` for each experiment. [Publishing](docs/guides/dataset.md#publish-a-selected-detector) replaces the default detector and generated reports locally. Review the weight digest, split counts and README table together. Keep source photos, manifests, reference masks and private run outputs outside the pull request.
 
 ## Documentation and demo files
 

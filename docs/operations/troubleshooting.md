@@ -16,10 +16,20 @@
 | The label differs from the filename | The model sees image pixels. Look up the predicted type in the [class table](../guides/dataset.md#friend-and-enemy-categories). A mapped category cannot establish real affiliation. |
 | Box preview only | The second stage could not complete. Restore the SAM checkpoint or resolve the server error before using the segmented image or binary mask. |
 | Different pixel coordinates | Use the oriented dimensions below the photo. The app limits the long edge to 2,048 pixels. The browser scales previews independently. |
-| Rejected upload | Use a valid JPEG, PNG, BMP or TIFF of at most 20 MB, 20 megapixels and 8,192 pixels per side. |
+| Rejected upload | Use a valid JPEG, PNG, BMP or TIFF of at most 20 MiB, 20 megapixels and 8,192 pixels per side. |
 | **+** clears the first photo and the second never appears | Try [the two sample photos](deployment.md#verify-a-deployment) in a fresh session. If this only happens on Community Cloud after an update, confirm the deployed branch and [reboot the app](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/reboot-your-app) to reload the Python modules. A reboot interrupts active sessions. |
-| Port in use | Start with `python -m streamlit run app.py --server.port 8502`. |
+| Port in use | The default Streamlit port is 8501. Check the address printed in the terminal, or select a free port with `python app.py --server.port 8510`. |
 | Conversion stopped | Check for missing pairs, invalid dimensions, unknown classes, duplicate images across splits and existing outputs. Pick a new destination outside the source tree. |
+
+## Training and publication
+
+| Symptom | What to check |
+|---|---|
+| Training completed but the app still uses the recorded detector | Ordinary runs stay under the chosen output directory. Use the [existing-run publication command](../guides/dataset.md#publish-a-selected-detector) after choosing the candidate. |
+| The new test summary is missing | Check `YOLO_MODEL_PATH`. The summary belongs to `models/best.pt` and appears when its published report is present. |
+| Published detector and metrics differ | Restore the detector and `docs/results/current/` from the same verified publication, then refresh the app. |
+| Test coverage check failed | Compare the loader warnings with your test images and labels. Check for skipped images, invalid boxes and duplicate annotations. |
+| Publication stopped after an interruption | Preserve `models/.publishing/`. Close other writers and reopen the app to allow recovery. If recovery fails, keep the recovery files and restore a known matching backup. |
 
 ## Demo playback
 
@@ -35,4 +45,4 @@ Use a clean Python 3.13 environment, install [requirements.txt](../../requiremen
 
 ## Reporting a problem
 
-Include the command, platform, relevant package versions, step that failed and a redacted traceback. Use one of the [public samples](../../samples/) when possible. Follow the [private reporting instructions](../../SECURITY.md) for vulnerabilities.
+Include the launch command, platform, package versions, failed step and a redacted traceback. Try the [public samples](../../samples/) first. For an export issue, run `python -m unittest src.tests.test_demo -v` from the repository root. Follow the [private reporting guide](../../SECURITY.md) for sensitive issues.

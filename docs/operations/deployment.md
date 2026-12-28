@@ -4,11 +4,11 @@
 
 ## Checkpoints
 
-Install [requirements.txt](../../requirements.txt) in a Python 3.13 virtual environment. The detector lives in [models/best.pt](../../models/best.pt). The app downloads [Meta's SAM ViT-B weights](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth) on first use when the default file is missing. To prepare a machine before starting the server, run both commands from the repository root.
+Use 64-bit Python 3.13 from the project root and follow the [environment setup](../../README.md#quick-start). A checkout includes [models/best.pt](../../models/best.pt). The default SAM ViT-B file comes from [Meta](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth). Prepare it before launching or allow the app to fetch it when a visible box needs a mask.
 
 ```bash
 python -m src.core.segmentation --download
-python -m streamlit run app.py
+python app.py
 ```
 
 The first command verifies an existing default checkpoint or downloads it if absent. A mismatch stops the command and leaves the original file untouched. The app also checks the default file when loading SAM. A fresh download needs a writable `models/` directory and approximately 375 MB of disk space. For offline use, copy the verified checkpoint to the same path on the target machine. Install dependencies before disconnecting.
@@ -28,15 +28,27 @@ Expected SHA-256 for `sam_vit_b_01ec64.pth` (375,042,383 bytes)
 ec2df62732614e57411cdcf32a23ffdf28910380d03139ee0f4fcbe91eb8c912
 ```
 
+## Moving a trained setup
+
+| What to transfer | Why |
+|---|---|
+| Project files, including the complete `src/` folder and `.streamlit/config.toml` | The launcher imports the application modules and reads the theme from this tree. |
+| `models/best.pt` and the matching `docs/results/current/` when published | The app verifies their identity before displaying test scores. The recorded detector has no generated `current/` folder. |
+| Verified SAM file for offline use | The default download requires network access. |
+
+Recreate the virtual environment on the target machine. Keep raw photos, training runs and `.env` private. To recover a model update, see [training and publication](troubleshooting.md#training-and-publication).
+
 ## Streamlit deployment
 
-The public Community Cloud app uses the `main` branch, `app.py` and Python 3.14. The local setup uses Python 3.13. [packages.txt](../../packages.txt) lists Linux system libraries. The Python requirements select CPU wheels for Linux x86-64. Deploy the repository root. The entry point imports [the interface](../../src/interface/), [model code](../../src/core/) and [data tools](../../src/data/). Include the [interface assets](../../src/interface/assets/), `models/best.pt` and `.streamlit/config.toml`. The photos in `samples/` support tests and manual uploads.
+For Streamlit Community Cloud, select the branch containing the complete checkout and root [app.py](../../app.py). The [dependency file](../../requirements.txt) targets Python 3.13 locally and 3.14 for hosting, with CPU wheels on Linux x86-64. [packages.txt](../../packages.txt) lists the system libraries.
 
 SkyWarden memory-maps compatible SAM checkpoints and [processes global attention heads sequentially on CPU](../architecture/pipeline.md#cpu-memory-use). The server still needs room for both models, image embeddings and concurrent sessions. If the host discards local files on restart, it may need to fetch SAM again. Confirm network access and writable storage before relying on a hosted instance. The [offline player](../assets/demo/index.html) works locally without the models.
 
 ## Verify a deployment
 
 The [verification workflow](../../.github/workflows/verify.yml) checks dependencies, starts each command with `--help` and runs the regression suite on Python 3.13 and 3.14. Model accuracy evaluation stays manual. Streamlit deploys the branch configured in its hosting settings.
+
+The sample labels and thresholds below describe the recorded detector. For a [new publication](../guides/dataset.md#publish-a-selected-detector), deploy the checkpoint and `docs/results/current/` together. Match the displayed detector digest and scores to `metrics.json`. Use the new predictions and scores when checking the slider and warning.
 
 1. Open the deployed app while signed out. The uploader should start empty.
 2. Upload [be200.jpg](../../samples/be200.jpg). Wait for **SAM masks ready**. Check the green Friend label, the score and the [three downloads](../guides/walkthrough.md#recorded-results).
