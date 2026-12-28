@@ -13,6 +13,7 @@ from PIL import Image
 from streamlit.testing.v1 import AppTest
 
 from src.core import detector
+from src.core.publication import RESULTS
 from src.core.render import annotate, export_csv, export_png
 from src.core.segmentation import Segment
 from src.data.common import CLASS_NAMES
@@ -228,10 +229,19 @@ class AppTests(unittest.TestCase):
         self.assertFalse(app.error)
         _, image, boxes = app.session_state["prediction"]
         self.assertEqual(image.mode, "RGB")
-        self.assertTrue(boxes)
-        self.assertEqual(boxes[0].label, "F16")
-        self.assertEqual(boxes[0].allegiance, "Friend")
-        self.assertIn("friendly", app.success[0].value.lower())
+        if not (ROOT / RESULTS / "metrics.json").exists():
+            self.assertTrue(boxes)
+            self.assertEqual(boxes[0].label, "F16")
+            self.assertEqual(boxes[0].allegiance, "Friend")
+        if not boxes:
+            self.assertIn("No aircraft detected", app.info[0].value)
+            self.assertFalse(app.get("download_button"))
+            return
+        self.assertTrue(all(box.label in CLASS_NAMES for box in boxes))
+        if any(box.allegiance == "Enemy" for box in boxes):
+            self.assertIn("enemy aircraft detected", app.error[0].value.lower())
+        else:
+            self.assertIn("friendly", app.success[0].value.lower())
         self.assertIn("SAM weights missing", app.warning[0].value)
         self.assertEqual(len(app.get("download_button")), 2)
 

@@ -3,6 +3,7 @@
 import streamlit as st
 
 from src.core import ROOT
+from src.core.publication import RESULTS
 
 VIDEO = ROOT / "docs" / "assets" / "demo" / "SkyWarden-demo.mp4"
 WALKTHROUGH = "https://github.com/Arpan01574/SkyWarden/blob/main/docs/guides/walkthrough.md"
@@ -26,6 +27,10 @@ def main():
     seconds = start_time(st.query_params["demo"])
     with st.container(horizontal_alignment="center"), st.container(width=1000):
         st.title("SkyWarden walkthrough", anchor=False)
+        if (ROOT / RESULTS / "metrics.json").is_file():
+            st.caption(
+                "Recorded with the original detector. The active model may give different results."
+            )
         st.caption(
             f"Start at {seconds // 60}:{seconds % 60:02d} of 1:48 · "
             "Recorded demo with narration and English captions"
