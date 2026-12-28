@@ -185,7 +185,16 @@ The full-image converter uses an approximate 70/20/10 training, validation and t
 
 ## Validation results
 
-These are historical results from a 20-epoch training run with **25,900,903 parameters**. The saved checkpoint and the last epoch report slightly different scores. The original split manifest is unavailable. Independent detector performance and SAM mask accuracy remain unmeasured.
+<!-- skywarden:results -->
+
+The recorded YOLOv8m run used **25,900,903 parameters**. The app loads [`models/best.pt`](models/best.pt). Its stored validation scores differ slightly from those of the last training epoch.
+
+| Training setting | Recorded value |
+|---|---|
+| Starting checkpoint | `best10.pt` · previous epoch count unavailable |
+| Fine-tuning | 20 epochs · 20 frozen layers |
+| Input and batch | 640 × 640 pixels · 16 images per batch |
+| Output | 77 aircraft types · [label order](docs/guides/dataset.md#aircraft-class-ids) |
 
 | Detection metric | Saved checkpoint | Final history row |
 |---|---:|---:|
@@ -194,7 +203,7 @@ These are historical results from a 20-epoch training run with **25,900,903 para
 | mAP at IoU 0.50 | **76.219%** | 76.086% |
 | mAP at IoU 0.50–0.95 | **70.456%** | 70.157% |
 
-The [evaluation guide](docs/guides/evaluation.md) shows how to use a separate test set, measure mask IoU and Dice, and distinguish errors in detection from errors in segmentation.
+**What these scores cover** · The original split manifest is unavailable. Independent detector accuracy and SAM mask quality remain unmeasured. The [evaluation guide](docs/guides/evaluation.md) explains how to score a separate image set and compare reference masks.
 
 <details>
 <summary><strong>Explore the original training and validation plots</strong></summary>
@@ -209,6 +218,8 @@ The [evaluation guide](docs/guides/evaluation.md) shows how to use a separate te
 | What did the validation batches look like? | Batch 1 [labels](docs/results/val_batch0_labels.jpg) / [predictions](docs/results/val_batch0_pred.jpg) · Batch 2 [labels](docs/results/val_batch1_labels.jpg) / [predictions](docs/results/val_batch1_pred.jpg) |
 
 </details>
+
+<!-- /skywarden:results -->
 
 ## Verification
 
