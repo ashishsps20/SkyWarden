@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="580" viewBox="0 0 1250 580" role="img" aria-labelledby="title description">
+  <title id="title">SkyWarden · From photo to mask</title>
+  <desc id="description">Streamlit receives a photo. Pillow prepares one RGB image for YOLOv8m and SAM. A score slider filters detections. With no visible boxes, downloads are hidden. Otherwise a type lookup assigns labels and SAM traces masks using the image and box prompts. The app displays alerts, counts and coverage. If SAM fails, the box preview and detection CSV remain available.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".35">
+      <stop stop-color="#0E3046"/><stop offset=".5" stop-color="#0B1A2B"/><stop offset="1" stop-color="#0D3036"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#4FD1BE" stop-opacity=".32"/><stop offset="1" stop-color="#4FD1BE" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="frame"><rect width="1250" height="580" rx="20"/></clipPath>
+    <linearGradient id="ice" x2=".34" y2="1"><stop stop-color="#175087"/><stop offset="1" stop-color="#102B53"/></linearGradient>
+    <marker id="ice-tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10L2 5Z" fill="#81DDFF"/></marker>
+    <linearGradient id="amber" x2=".34" y2="1"><stop stop-color="#794230"/><stop offset="1" stop-color="#442334"/></linearGradient>
+    <marker id="amber-tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10L2 5Z" fill="#FFC276"/></marker>
+    <linearGradient id="mint" x2=".34" y2="1"><stop stop-color="#10625F"/><stop offset="1" stop-color="#0B3543"/></linearGradient>
+    <marker id="mint-tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10L2 5Z" fill="#65E8CC"/></marker>
+    <linearGradient id="iris" x2=".34" y2="1"><stop stop-color="#523B91"/><stop offset="1" stop-color="#2C235F"/></linearGradient>
+    <marker id="iris-tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10L2 5Z" fill="#C5AEFF"/></marker>
+    <linearGradient id="rose" x2=".34" y2="1"><stop stop-color="#7D3568"/><stop offset="1" stop-color="#431F51"/></linearGradient>
+    <marker id="rose-tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10L2 5Z" fill="#FFA6CD"/></marker>
+    <linearGradient id="blue" x2=".34" y2="1"><stop stop-color="#2C4D94"/><stop offset="1" stop-color="#162C60"/></linearGradient>
+    <marker id="blue-tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10L2 5Z" fill="#99BDFF"/></marker>
+    <style>
+      text { font: 20px "Segoe UI", Arial, sans-serif; fill: #c5d4e8 }
+      .name { fill: #f7fbff; font-weight: 700 }
+      .name { font-size: 31px; letter-spacing: -.7px }
+      .topic { font-size: 24px; fill: #deebff }
+      .section { font-size: 22px; font-weight: 700; letter-spacing: -.2px }
+      .kicker { font-size: 16px; font-weight: 700; letter-spacing: 1px }
+      .head, .decide { font-size: 20px; font-weight: 700; fill: #f8fbff }
+      .decide { font-size: 18.5px }
+      .sub { font-size: 18px; fill: #dbe6fa }
+      .note { font-size: 16px; font-weight: 700 }
+      .icon { fill: none; stroke: currentColor; stroke-width: 3.3; stroke-linejoin: round; stroke-linecap: round }
+      .tint { fill: currentColor; fill-opacity: .14 }
+      .cut { fill: #0B1A2B }
+      .solid { fill: currentColor; stroke: none }
+      .line { fill: none; stroke-width: 2.6; stroke-linecap: round }
+      .beam { fill: none; stroke: #f5ffff; stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 15 215; stroke-dashoffset: 21; animation: flow 6s ease-in-out infinite }
+      @keyframes flow { 0% { stroke-dashoffset: 21 } 26%, 100% { stroke-dashoffset: -110 } }
+      @media (prefers-reduced-motion: reduce) { .beam { animation: none; opacity: 0 } }
+    </style>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1250" height="580" fill="url(#night)"/>
+    <ellipse cx="1124" cy="-10" rx="321" ry="183" fill="url(#haze)"/>
+    <g transform="translate(1053 47)" fill="none">
+      <circle cx="113" cy="-7" r="61" stroke="#6FE3EF" opacity=".12"/>
+      <circle cx="113" cy="-7" r="46" stroke="#6FE3EF" opacity=".19"/>
+      <circle cx="113" cy="-7" r="32" stroke="#6FE3EF" opacity=".22"/>
+      <path d="M-174 6Q-119-31-56 0T82 2" stroke="#7DF5E1" stroke-width="2" stroke-dasharray="4 7" opacity=".8"/>
+      <path fill="#87F8DF" d="M-25 1L-12-1L-18-17L-12-17L1-2L16-2Q25 0 16 3L1 4L-10 20L-16 20L-11 4L-21 6L-24 11L-27 11Z" transform="translate(113 -7) rotate(-23)"/>
+      <circle cx="-174" cy="6" r="4" fill="#7DF5E1"/>
+    </g>
+  </g>
+
+  <!-- Project identity -->
+  <g transform="translate(31 20) scale(.71)" fill="none">
+    <rect width="72" height="72" rx="19" fill="#0C314D"/>
+    <circle cx="36" cy="36" r="26.5" stroke="#2F6882" stroke-width="1.5" stroke-dasharray="2 5"/>
+    <path d="m14 44 12-12 22-13q9-5 5 5L40 46 28 58l2-16z" fill="#55E5D1"/>
+    <path d="m17 21 23 5-8 8-15-9zm34 34-5-23-8 8 9 15z" fill="#F3FCFF"/>
+    <path d="m19 48-5 5m10-3-7 7" stroke="#FFBC66" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <text class="name" x="96" y="56">SkyWarden</text>
+  <path d="M279 30V62" stroke="#88a5c9" stroke-opacity=".55" stroke-width="1.6"/>
+  <text class="topic" x="302" y="54">From photo to mask</text>
+
+
+  <!-- 1   Prepare -->
+  <rect x="22" y="94" width="216" height="464" rx="19" fill="url(#ice)" stroke="#81DDFF" stroke-opacity=".61" stroke-width="1.6"/>
+  <g><text x="40" y="126" class="section" text-anchor="start" style="fill:#81DDFF">1   Prepare</text></g>
+
+  <!-- 2   Detect -->
+  <rect x="278" y="94" width="266" height="464" rx="19" fill="url(#blue)" stroke="#99BDFF" stroke-opacity=".61" stroke-width="1.6"/>
+  <g><text x="296" y="126" class="section" text-anchor="start" style="fill:#99BDFF">2   Detect</text></g>
+
+  <!-- 3A   Label -->
+  <rect x="608" y="94" width="310" height="196" rx="19" fill="url(#mint)" stroke="#65E8CC" stroke-opacity=".61" stroke-width="1.6"/>
+  <g><text x="626" y="126" class="section" text-anchor="start" style="fill:#65E8CC">3A   Label</text></g>
+
+  <!-- 3B   Segment -->
+  <rect x="608" y="314" width="310" height="244" rx="19" fill="url(#iris)" stroke="#C5AEFF" stroke-opacity=".61" stroke-width="1.6"/>
+  <g><text x="626" y="346" class="section" text-anchor="start" style="fill:#C5AEFF">3B   Segment</text></g>
+
+  <!-- 4   Results -->
+  <rect x="958" y="94" width="270" height="464" rx="19" fill="url(#ice)" stroke="#81DDFF" stroke-opacity=".61" stroke-width="1.6"/>
+  <g><text x="976" y="126" class="section" text-anchor="start" style="fill:#81DDFF">4   Results</text></g>
+
+  <!-- Flow and branches -->
+  <path class="line" stroke="#81DDFF" d="M130 316 L130 367" marker-end="url(#ice-tip)"/>
+  <path class="beam" pathLength="100" style="animation-delay:0s" d="M130 316 L130 367"/>
+  <path class="line" stroke="#81DDFF" d="M221 442 L248 442 Q258 442 258 432 L258 221 Q258 211 268 211 L298 211" marker-end="url(#ice-tip)"/>
+  <path class="beam" pathLength="100" style="animation-delay:0.6s" d="M221 442 L248 442 Q258 442 258 432 L258 221 Q258 211 268 211 L298 211"/>
+  <path class="line" stroke="#99BDFF" d="M411 273 L411 302" marker-end="url(#blue-tip)"/>
+  <path class="beam" pathLength="100" style="animation-delay:1.35s" d="M411 273 L411 302"/>
+  <path class="line" stroke="#99BDFF" d="M411 373 L411 395" marker-end="url(#blue-tip)"/>
+  <path class="beam" pathLength="100" style="animation-delay:1.92s" d="M411 373 L411 395"/>
+  <path class="line" stroke="#FFC276" d="M411 474 L411 501" marker-end="url(#amber-tip)"/>
+  <path class="line" stroke="#65E8CC" d="M515 435 L566 435 Q576 435 576 425 L576 221 Q576 211 586 211 L624 211" marker-end="url(#mint-tip)"/>
+  <path class="beam" pathLength="100" style="animation-delay:2.4s" d="M515 435 L566 435 Q576 435 576 425 L576 221 Q576 211 586 211 L624 211"/>
+  <path class="line" stroke="#C5AEFF" d="M576 435 L624 435" marker-end="url(#iris-tip)"/>
+  <path class="beam" pathLength="100" style="animation-delay:2.77s" d="M576 435 L624 435"/>
+  <circle cx="576" cy="435" r="4" fill="#65E8CC"/>
+  <path class="line" stroke="#65E8CC" d="M900 211 L976 211" marker-end="url(#mint-tip)"/>
+  <path class="beam" pathLength="100" style="animation-delay:3.1s" d="M900 211 L976 211"/>
+  <path class="line" stroke="#C5AEFF" d="M918 416 L928 416 Q938 416 938 406 L938 399 Q938 389 948 389 L977 389" marker-end="url(#iris-tip)"/>
+  <path class="beam" pathLength="100" style="animation-delay:3.7s" d="M918 416 L928 416 Q938 416 938 406 L938 399 Q938 389 948 389 L977 389"/>
+  <path class="line" stroke="#FFC276" d="M938 416 L938 495 Q938 505 948 505 L977 505" marker-end="url(#amber-tip)"/>
+  <circle cx="938" cy="416" r="4" fill="#C5AEFF"/>
+
+  <!-- Steps -->
+  <g><g class="icon" color="#81DDFF" transform="translate(130 201) scale(0.98)">
+        <rect class="tint" x="-31" y="-24" width="56" height="48" rx="8"/>
+        <circle class="solid" cx="-15" cy="-10" r="5"/>
+        <path d="M-30 14L-15 1L-4 10L9-6L18 3"/>
+        <circle class="cut" cx="20" cy="16" r="16"/><path d="M20 23V9M13 16l7-7 7 7"/>
+      </g><text x="130" y="273.5" class="head" text-anchor="middle" data-width="192">Streamlit</text><text x="130" y="297.5" class="sub" text-anchor="middle" data-width="192">Upload one photo</text></g>
+  <g>
+    <rect x="39.5" y="369.5" width="181" height="145" rx="12" fill="#0A162D" stroke="#81DDFF" stroke-opacity=".74" stroke-width="1.6"/><g class="icon" color="#81DDFF" transform="translate(130 408) scale(0.57)">
+        <path class="tint" d="M-20-20H20V20H-20Z"/><path d="M-20-32V20H32M-32-20H20V32"/>
+        <path d="M-9 9L8-8M-3-8H8V3"/>
+      </g>
+    <text x="130" y="450" class="head" text-anchor="middle" data-width="170">Pillow</text><text x="130" y="474" class="sub" text-anchor="middle" data-width="170">Orient and resize</text><text x="130" y="496" class="sub" text-anchor="middle" data-width="170">Convert to RGB</text>
+  </g>
+  <g>
+    <rect x="302" y="150" width="218" height="122" rx="12" fill="#0A162D" stroke="#99BDFF" stroke-opacity=".74" stroke-width="1.6"/><g class="icon" color="#99BDFF" transform="translate(411 177) scale(0.57)">
+        <path d="M-33-13V-26H-19M19-26H33V-13M33 13V26H19M-33 13V26H-19"/>
+        <path class="solid" d="M-21 6L-12 3L-1 0L-13-17L-7-18L8-3L22-5Q32-3 24 1L9 5L0 23L-6 24L0 7L-15 10L-19 16L-23 16Z" transform="rotate(-13) translate(-1 -2)"/>
+      </g>
+    <text x="411" y="230.5" class="head" text-anchor="middle" data-width="207">YOLOv8m</text><text x="411" y="254.5" class="sub" text-anchor="middle" data-width="207">PyTorch · 77 types</text>
+  </g>
+  <g>
+    <rect x="302" y="305" width="218" height="66" rx="12" fill="#0A162D" stroke="#99BDFF" stroke-opacity=".74" stroke-width="1.6"/>
+    <text x="411" y="333.5" class="head" text-anchor="middle" data-width="207">Score slider</text><text x="411" y="357.5" class="sub" text-anchor="middle" data-width="207">Filter cached boxes</text>
+  </g>
+  <g>
+    <path d="M307.5 435 L411 397 514.5 435 411 473Z" fill="#0A162D" stroke="#99BDFF" stroke-opacity=".74" stroke-width="1.6"/>
+    <text x="411" y="442" class="decide" text-anchor="middle" data-width="196">Any visible?</text>
+  </g>
+  <g>
+    <rect x="302" y="504" width="218" height="36" rx="18" fill="#2B1B28" stroke="#FFC276" stroke-opacity=".74" stroke-width="1.6"/>
+    <text x="411" y="529" class="head" text-anchor="middle" data-width="207">Hide downloads</text>
+  </g>
+  <g>
+    <rect x="628" y="152.5" width="270" height="117" rx="12" fill="#092630" stroke="#65E8CC" stroke-opacity=".74" stroke-width="1.6"/>
+    <text x="763" y="195" class="head" text-anchor="middle" data-width="259">Type lookup</text><text x="763" y="219" class="sub" text-anchor="middle" data-width="259">Aircraft type determines</text><text x="763" y="241" class="sub" text-anchor="middle" data-width="259">Friend · Enemy · Unknown</text>
+  </g>
+  <g>
+    <rect x="979" y="152.5" width="228" height="117" rx="12" fill="#092630" stroke="#65E8CC" stroke-opacity=".74" stroke-width="1.6"/>
+    <text x="1093" y="195" class="head" text-anchor="middle" data-width="217">Alert and counts</text><text x="1093" y="219" class="sub" text-anchor="middle" data-width="217">Summarize only the</text><text x="1093" y="241" class="sub" text-anchor="middle" data-width="217">visible aircraft</text>
+  </g>
+  <g><g class="icon" color="#C5AEFF" transform="translate(763 390) scale(0.88)">
+        <path stroke-width="2.6" stroke-dasharray="3 6" d="M-29 0L-12-4L-22-23L-6-26L11-10L25-12Q39-11 34 3L14 11L4 30L-14 30L-9 15L-13 16L-18 23L-29 22Z" transform="rotate(-13) translate(-1 -2)"/>
+        <path class="solid" d="M-21 6L-12 3L-1 0L-13-17L-7-18L8-3L22-5Q32-3 24 1L9 5L0 23L-6 24L0 7L-15 10L-19 16L-23 16Z" transform="rotate(-13) translate(-1 -2)"/>
+      </g><text x="763" y="451.5" class="head" text-anchor="middle" data-width="288">SAM ViT-B</text><text x="763" y="475.5" class="sub" text-anchor="middle" data-width="288">RGB image + box prompts</text><text x="763" y="522" class="sub" text-anchor="middle">One mask per detection</text></g>
+  <g>
+    <path d="M979 328H1190L1207 345V450H979Z M1190 328v17h17" fill="#181837" stroke="#C5AEFF" stroke-opacity=".74" stroke-width="1.6"/>
+    <text x="1093" y="373" class="head" text-anchor="middle" data-width="217">Frame coverage</text><text x="1093" y="397" class="sub" text-anchor="middle" data-width="217">PNG overlay, mask, CSV</text><text x="1093" y="419" class="sub" text-anchor="middle" data-width="217">Count overlaps once</text>
+  </g>
+  <g>
+    <rect x="979" y="469" width="228" height="72" rx="12" fill="#2B1B28" stroke="#FFC276" stroke-opacity=".74" stroke-width="1.6"/>
+    <text x="1093" y="500.5" class="head" text-anchor="middle" data-width="217">If SAM fails</text><text x="1093" y="524.5" class="sub" text-anchor="middle" data-width="217">Box preview + CSV</text>
+  </g>
+
+  <!-- Decisions -->
+  <g><rect x="420.5" y="474" width="41" height="26" rx="13" fill="#0A162F" stroke="#FFC276" stroke-opacity=".75"/><text x="441" y="493" class="note" text-anchor="middle" style="fill:#FFC276" data-width="35">No</text></g>
+  <g><rect x="523.5" y="422" width="45" height="26" rx="13" fill="#0A162F" stroke="#65E8CC" stroke-opacity=".75"/><text x="546" y="441" class="note" text-anchor="middle" style="fill:#65E8CC" data-width="39">Yes</text></g>
+</svg>

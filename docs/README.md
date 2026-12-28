@@ -13,12 +13,14 @@ Start with the [green result at 0:10](https://skywarden.streamlit.app/?demo=10),
 | Repeat the three uploads | [Illustrated walkthrough](guides/walkthrough.md) · [Transcript](guides/walkthrough.md#transcript) |
 | Watch or seek to a chapter | [Streamlit player](https://skywarden.streamlit.app/?demo=0) · [Offline instructions](operations/deployment.md#demo-playback) · [MP4](assets/demo/SkyWarden-demo.mp4) |
 | Interpret the alert | [Type lookup and priority](architecture/pipeline.md#how-the-alert-changes) · [Example predictions](guides/walkthrough.md#recorded-results) |
-| Understand how a detection prompts SAM | [Image and box coordinates](architecture/pipeline.md#one-coordinate-system) · [Session caching](architecture/pipeline.md#session-boundaries) |
+| Understand how a detection prompts SAM | [Pipeline diagram](architecture/skywarden-architecture.svg) · [Image and box coordinates](architecture/pipeline.md#one-coordinate-system) · [Session caching](architecture/pipeline.md#session-boundaries) |
 | Check the demo measurements | [Side-by-side comparison](../README.md#mask-analysis) · [CSV](assets/exports/skywarden.csv) · [Verify the pixel count](guides/walkthrough.md#verify-the-pixel-count) |
 
-For offline playback, open [`docs/assets/demo/index.html`](assets/demo/index.html) in a local copy. Keep the MP4 and poster beside it. The player has 11 chapters, ten-second skips and zoom controls.
+For local use, run `python app.py` from the repository root. The photo workspace normally opens on [port 8501](http://localhost:8501). For offline playback, open the [local player](assets/demo/index.html) with its MP4 and poster beside it. The player provides chapters, ten-second skips and zoom controls.
 
 ## Prepare data and evaluate models
+
+The [detector scores](../README.md#validation-results) measure how well the predicted boxes and types match labeled aircraft. The [demo exports](guides/walkthrough.md#recorded-results) show mask area. Measuring outline accuracy requires separate reference masks.
 
 | I want to… | Where to start |
 | --- | --- |
@@ -28,16 +30,17 @@ For offline playback, open [`docs/assets/demo/index.html`](assets/demo/index.htm
 | Train or fine-tune a detector | [Training commands](guides/dataset.md#training-commands) · [Training stages](../src/core/train.py) |
 | Test a detector on new photos | [Prepare a test-only dataset](guides/evaluation.md#prepare-an-independent-test-set) · [Detector evaluation](guides/evaluation.md#detector-evaluation) |
 | Evaluate segmentation | [SAM with labeled boxes](guides/evaluation.md#sam-with-labeled-boxes) · [Full pipeline](guides/evaluation.md#full-pipeline) |
-| Inspect the original detector evidence | [Validation results](../README.md#validation-results) · [Archived plots](results/) |
+| Inspect detector evidence | [Reported results](../README.md#validation-results) · [Plots](results/) |
 
 ## Run and maintain SkyWarden
 
-For local inference, use Python 3.13, the [bundled YOLO detector](../models/best.pt) and the [verified SAM ViT-B checkpoint](operations/deployment.md#checkpoints).
+A fresh checkout includes [YOLOv8m](../models/best.pt). Install [the dependencies](../requirements.txt) and prepare [SAM ViT-B](operations/deployment.md#checkpoints) once. You can watch the [offline demo](assets/demo/index.html) without either model.
 
 | I want to… | Where to start |
 | --- | --- |
 | Set up another machine or a server | [Checkpoints and deployment](operations/deployment.md) · [Troubleshooting](operations/troubleshooting.md) |
-| Verify a checkout | [Regression suite](../README.md#verification) · [Python 3.13 and 3.14 runs](https://github.com/Arpan01574/SkyWarden/actions/workflows/verify.yml) · [Workflow source](../.github/workflows/verify.yml) |
+| Replace the local detector and results together | [Publication checklist](guides/dataset.md#publish-a-selected-detector) · [Recovery](operations/troubleshooting.md#training-and-publication) |
+| Verify a checkout | [Regression suite](../README.md#verification) · [Workflow history](https://github.com/Arpan01574/SkyWarden/actions/workflows/verify.yml) · [Workflow source](../.github/workflows/verify.yml) |
 | Check the public release | [Streamlit checks](operations/deployment.md#verify-a-deployment) · [Video playback](operations/deployment.md#demo-playback) |
 | Review or change the code | [Project structure](../README.md#project-structure) · [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) |
 

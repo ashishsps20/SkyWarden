@@ -109,19 +109,22 @@ Activate with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/
 
 ```bash
 python -m pip install -r requirements.txt
+python -m pip check
 python -m src.core.segmentation --download
-python -m streamlit run app.py
+python app.py
 ```
 
-Open the local URL printed by Streamlit. Upload one JPEG, PNG, BMP or TIFF up to 20 MB, 20 megapixels and 8,192 pixels per side. On later visits, `python app.py` also starts the app using the project environment.
+Open the address printed by Streamlit, usually [localhost on port 8501](http://localhost:8501). Upload [be200.jpg](samples/be200.jpg) and wait for **SAM masks ready**. Download the overlay and binary mask as PNGs and the box coordinates as a CSV. The [walkthrough](docs/guides/walkthrough.md#recorded-results) covers three examples.
 
 <details>
 <summary><strong>Model downloads, offline setup and troubleshooting</strong></summary>
 
 | Model | How it is loaded |
 | --- | --- |
-| YOLOv8m | The repository includes the [detector](models/best.pt) and its [77 ordered labels](docs/guides/dataset.md#aircraft-class-ids). |
+| YOLOv8m | The checkout includes [models/best.pt](models/best.pt). The loader checks the detection task and [77 ordered labels](docs/guides/dataset.md#aircraft-class-ids). |
 | SAM ViT-B | The preparation command downloads the 375 MB checkpoint from Meta and verifies its SHA-256 checksum. The app can fetch it on first use. For offline use, place the verified file in `models/sam_vit_b_01ec64.pth`. |
+
+Uploads accept one JPEG, PNG, BMP or TIFF up to 20 MiB, 20 megapixels and 8,192 pixels per side.
 
 [Checkpoint paths and devices](docs/operations/deployment.md#checkpoints) · [Deployment checks](docs/operations/deployment.md#verify-a-deployment) · [Troubleshooting](docs/operations/troubleshooting.md)
 
@@ -142,21 +145,9 @@ The [CSV](docs/assets/exports/skywarden.csv) and [coverage panel](docs/assets/sc
 
 ## Architecture
 
-SkyWarden uses one Streamlit app for the [photo explorer](https://skywarden.streamlit.app/) and the [recorded walkthrough](https://skywarden.streamlit.app/?demo=51). The player opens the video without loading either model. Uploading a photo runs the following pipeline.
+[![Pillow prepares a Streamlit upload for YOLOv8m. Visible boxes determine labels and counts. SAM uses box prompts to trace outlines for coverage and export. If no boxes meet the cutoff, downloads disappear.](docs/architecture/skywarden-architecture.svg)](docs/architecture/skywarden-architecture.svg)
 
-```mermaid
-flowchart LR
-    A[Upload] --> B[Oriented RGB image]
-    B --> C[YOLOv8m]
-    C --> D["Types, scores and boxes"]
-    D --> I["Friend / Enemy mapping"]
-    B --> E[SAM ViT-B]
-    D -->|Box prompts| E
-    I --> F[Score filter]
-    E -->|Object masks| F
-    F --> G["Alerts, overlay and coverage"]
-    F --> H[PNG and CSV]
-```
+**Each detection has two uses.** Its predicted type determines the display label. Its box tells SAM where to trace the outline. Move the score slider in the [photo explorer](https://skywarden.streamlit.app/) to filter cached results, or [watch the walkthrough](https://skywarden.streamlit.app/?demo=51).
 
 ### Tech stack
 
@@ -182,6 +173,8 @@ The bundled detector recognizes **77 aircraft types**. Version 105 of the [Kaggl
 | Evaluate on separate labeled data | [Detector metrics](src/evaluation/detection.py) · [SAM and full-pipeline metrics](src/evaluation/masks.py) · [Evaluation guide](docs/guides/evaluation.md) |
 
 The full-image converter uses an approximate 70/20/10 training, validation and test split. The crop converter preserves supplied splits. Both record image digests. Use `--test-only` to [reserve an independent test set](docs/guides/evaluation.md#prepare-an-independent-test-set).
+
+[Publish a selected detector](docs/guides/dataset.md#publish-a-selected-detector) with `--publish` to update the local app, test metrics and plots together. Ordinary training keeps experiments in their own run folders.
 
 ## Validation results
 
@@ -223,7 +216,14 @@ The recorded YOLOv8m run used **25,900,903 parameters**. The app loads [`models/
 
 ## Verification
 
-[GitHub Actions](.github/workflows/verify.yml) checks dependencies, seven command-line entry points and the regression suite on Python 3.13 and 3.14. To run the tests locally, start in the project root after installing the dependencies.
+| Check | Local result on Windows · Python 3.13 |
+|---|---|
+| [Regression suite](src/tests/) | **64 tests passed** in a clean project copy |
+| [Detector and SAM](docs/guides/walkthrough.md#recorded-results) | [be200.jpg](samples/be200.jpg) produced one detection, one mask and three download controls |
+| [Model updates](src/tests/test_publication.py) | Simulated selection, report replacement, cache refresh and rollback passed |
+| [Command-line tools](docs/guides/dataset.md#training-commands) | All seven entry points opened their help pages |
+
+[GitHub Actions](.github/workflows/verify.yml) defines the regression jobs for Python 3.13 and 3.14. Run the following from the project root after installing the dependencies.
 
 ```bash
 python -m pip check
@@ -240,8 +240,9 @@ python -m unittest discover -s src/tests -v
 | [Segmentation](src/tests/test_segmentation.py) | Checkpoint validation, CPU attention equivalence, box prompts, overlapping masks and exports |
 | [Demo exports](src/tests/test_demo.py) | Saved CSV schema, type mappings, image dimensions and white pixel counts for the three recorded inputs |
 | [Evaluation](src/tests/test_evaluation.py) | Held-out splits, mask alignment, IoU, Dice, missed detections and false positives |
+| [Model updates](src/tests/test_publication.py) | Checkpoint selection, split checks, report refresh and recovery using simulated outputs |
 
-Tests use the bundled detector and controlled segmentation and evaluation fixtures. The [recorded walkthrough](#demo-video) uses the real SAM ViT-B weights.
+The suite exercises the bundled detector and uses controlled mask fixtures. For a separate live SAM check, [try the sample uploads](docs/guides/walkthrough.md). The optional [training smoke test](src/tests/smoke_training.py) runs one CPU epoch per stage in temporary storage. It is separate from the regression suite.
 
 </details>
 
@@ -296,7 +297,7 @@ SkyWarden has no repository-wide license. The [upstream project](https://github.
 
 | Component | Source and terms |
 | --- | --- |
-| YOLO and [`models/best.pt`](models/best.pt) | The checkpoint records Ultralytics 8.3.73 and AGPL-3.0. The [training code](https://github.com/ultralytics/ultralytics/blob/v8.3.73/ultralytics/engine/trainer.py) writes that field automatically. See the [AGPL-3.0 text](docs/licenses/Ultralytics-AGPL-3.0.txt) and [Ultralytics licensing terms](https://www.ultralytics.com/license). |
+| YOLO and [`models/best.pt`](models/best.pt) | The detector used for the recording lists Ultralytics 8.3.73 and AGPL-3.0. The [training code](https://github.com/ultralytics/ultralytics/blob/v8.3.73/ultralytics/engine/trainer.py) writes that field automatically. See the [AGPL-3.0 text](docs/licenses/Ultralytics-AGPL-3.0.txt) and [Ultralytics licensing terms](https://www.ultralytics.com/license). |
 | Segment Anything | Meta publishes the [SAM model under Apache 2.0](https://github.com/facebookresearch/segment-anything#license). SkyWarden downloads its weights separately. |
 | Photos, results and demo | The three JPEGs in [samples](samples/) and the [archived results](docs/results/) come from [upstream](https://github.com/ashishsps20/SkyWarden/tree/84aea6c98d82f25cb6035539574df34dae0e2f72). No separate redistribution grant was found for the images. Check the image rights before reusing the photos, validation examples, test sheet, overlays, screenshots or recording. |
 
