@@ -19,6 +19,8 @@ For example, the [recorded photo](../../samples/be200.jpg) has a filename that s
 
 The [two-photo test](walkthrough.md#recorded-results) places `us2.jpg` on the left and `f16.jpg` on the right. Each panel is 540 × 362 pixels with a 10-pixel divider. Keep this sheet with its sources when checking for related images. Its file digest differs from both inputs.
 
+To test a private photo, run `python app.py` and upload it directly from your computer. Keep the original outside the repository. If it exceeds 20 MiB, 20 megapixels or 8,192 pixels per side, upload a resized copy.
+
 ## Class IDs and full frames
 
 The 77 labels describe aircraft types. The data splits are for training, validation and testing.
@@ -88,7 +90,40 @@ python -m src.core.train crops --data datasets/crop_boxes/dataset.yaml --weights
 | `frozen` | 10 | 20 | A previous detector checkpoint |
 | `crops` | 10 | 20 | A previous detector checkpoint and the converted crop data |
 
-The [training command](../../src/core/train.py) defaults to a batch size of 16, an image size of 640 and seed 42. Keep the generated manifest, starting checkpoint, run arguments, logs and software versions with each experiment. Only evaluate on held-out labels after selecting a model. Training writes to the designated run directory and never replaces the demo weights.
+The [training command](../../src/core/train.py) defaults to a batch size of 16, an image size of 640 and seed 42. Each successful stage saves `weights/best.pt`, `results.csv`, plots and a private `training.json` in its own run folder. Keep that folder intact. Use validation results to choose a final stage before inspecting the test set.
+
+### Publish a selected detector
+
+Choose a route only after selecting the final training stage. Use a new output directory. **`--publish` replaces the local default detector and results** after the requested evaluations succeed. It never uploads files to GitHub or Streamlit.
+
+| Goal | Command |
+| --- | --- |
+| Train from scratch, test and activate | `python -m src.core.train full --data datasets/frames/dataset.yaml --output runs/final --publish` |
+| Fine-tune, test and activate | `python -m src.core.train frozen --data datasets/frames/dataset.yaml --weights runs/full/weights/best.pt --output runs/final-frozen --publish` |
+| Test and activate an already trained run | `python -m src.evaluation.detection --weights runs/frozen/weights/best.pt --data datasets/held_out/dataset.yaml --output runs/final-test --publish` |
+
+Keep the run directory intact. The third command checks `training.json` alongside `weights/`, the selected checkpoint, `results.csv` and `results.png`. To test the bundled detector on its own, follow [detector evaluation](evaluation.md#detector-evaluation) without `--publish`.
+
+| Test input | How to choose it |
+|---|---|
+| Full or frozen stage | Uses the dataset’s test split by default. Pass `--test-data datasets/held_out/dataset.yaml` for a separate test set. |
+| Crop stage | Supply `--test-data` with full-frame boxes. A crop labeled across its entire frame cannot demonstrate localization. |
+| Mask quality | Add `--masks datasets/reference_masks` with [one independent PNG per test image](evaluation.md#reference-masks). |
+
+The publication checks reject repeated test images and exact matches with recorded training or validation images. Review the original photos and their crops together. Re-encoding or cropping changes the file digest.
+
+| Output | What changes after all requested checks succeed |
+| --- | --- |
+| `models/best.pt` | The validation-selected checkpoint becomes the default on the next app refresh. |
+| `docs/results/current/` | A matching metrics report, epoch history and plots replace the previous published set. Keep personal files outside this generated folder. |
+| [README results](../../README.md#validation-results) | Split counts, training settings, validation scores, test metrics and available mask scores refresh together. |
+| Run directory | Retains the detailed data, including private per-image outputs. The original recording, screenshots and sample exports remain examples of the recorded model. |
+
+Back up the current detector before replacing it if you want to use it again. An interrupted file swap rolls back on the next app start or publication. The app follows [`YOLO_MODEL_PATH`](../operations/deployment.md#checkpoints) when set. Leave it unset or use `models/best.pt` to see the published results. No publication runs when opening the app.
+
+### Check training without a dataset
+
+Run `python src/tests/smoke_training.py` only when you want to exercise training. The [smoke test](../../src/tests/smoke_training.py) generates six images, keeps crops in their source splits and runs one CPU epoch per stage. It verifies each checkpoint and training record in temporary storage. The app’s detector stays unchanged.
 
 ## Independent evaluation
 

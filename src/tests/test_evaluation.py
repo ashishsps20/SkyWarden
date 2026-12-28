@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import numpy as np
 from PIL import Image
 
 from src.core.detector import Detection
@@ -15,6 +16,7 @@ from src.core.segmentation import Segment
 from src.data.dataset import check_dataset
 from src.data.frames import convert
 from src.evaluation import detection, masks
+from src.evaluation.records import METRICS
 
 
 class EvaluationTests(unittest.TestCase):
@@ -66,19 +68,27 @@ class EvaluationTests(unittest.TestCase):
 
     @patch("src.evaluation.detection.detector_from")
     def test_detector_evaluation_selects_test_and_records_metrics(self, loader):
-        result = SimpleNamespace(save_dir=self.run, results_dict={"fixture": 0.5})
+        result = SimpleNamespace(
+            save_dir=self.run, results_dict=dict.fromkeys(METRICS, 0.5), nt_per_class=np.array([1])
+        )
 
         def validate(**options):
             self.assertEqual(options["split"], "test")
+            self.assertEqual(options["fraction"], 1.0)
             self.assertEqual(Path(options["data"]), self.data)
             self.run.mkdir()
+            loader.return_value.add_callback.call_args.args[1](
+                SimpleNamespace(seen=2, metrics=result)
+            )
             return result
 
         loader.return_value.val.side_effect = validate
         with patch.object(sys, "argv", [*self.args, "--weights", str(self.checkpoint)]):
             detection.main()
         loader.assert_called_once_with(self.checkpoint)
-        self.assertEqual(self.report()["metrics"], {"fixture": 0.5})
+        self.assertEqual(self.report()["metrics"], result.results_dict)
+        self.assertEqual(self.report()["test"]["images"], 2)
+        self.assertEqual(self.report()["test"]["instances"], 1)
 
     @patch("src.evaluation.masks.load_sam")
     @patch("src.evaluation.masks.segment_boxes")

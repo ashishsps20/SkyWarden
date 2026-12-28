@@ -55,8 +55,8 @@ def read_image(stream):
 
 
 @st.cache_resource(max_entries=1, show_spinner="Loading the aircraft model…")
-def load_detector(path, modified_ns, size):
-    """Cache by path and file metadata. Serialize access to the mutable YOLO predictor."""
+def load_detector(path, modified_ns, size, revision=None):
+    """Include the publication digest so identical file metadata cannot reuse old weights."""
     return detector_from(path), Lock()
 
 
@@ -81,8 +81,8 @@ def summarize_allegiance(boxes):
     return counts
 
 
-def predict(image, path, modified_ns, size):
-    model, lock = load_detector(path, modified_ns, size)
+def predict(image, path, modified_ns, size, revision=None):
+    model, lock = load_detector(path, modified_ns, size, revision)
     with lock:
         result = model.predict(image, conf=MIN_SCORE, verbose=False, save=False)[0]
         boxes = []
