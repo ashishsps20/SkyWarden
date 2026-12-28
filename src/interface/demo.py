@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from core import ROOT
+from src.core import ROOT
 
 VIDEO = ROOT / "docs" / "assets" / "demo" / "SkyWarden-demo.mp4"
 WALKTHROUGH = "https://github.com/Arpan01574/SkyWarden/blob/main/docs/guides/walkthrough.md"

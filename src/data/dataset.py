@@ -85,7 +85,7 @@ def check_dataset(path, *, evaluation=False):
     path = Path(path).resolve(strict=True)
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(config, dict) or config.get("names") != CLASS_NAMES:
-        raise ValueError("Expected the 77 classes in data/common.py order.")
+        raise ValueError("Expected the 77 classes in src/data/common.py order.")
     if set(config) != {"names", *SPLITS} or path.suffix != ".yaml":
         raise ValueError("Use the local dataset.yaml produced by a converter.")
     standalone = config["train"] is None and config["val"] is None

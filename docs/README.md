@@ -25,7 +25,7 @@ For offline playback, open [`docs/assets/demo/index.html`](assets/demo/index.htm
 | Check the source of the 77 labels | [Dataset and checkpoint provenance](guides/dataset.md#source-and-label-provenance) |
 | Look up an aircraft label or export field | [All 77 class IDs](guides/dataset.md#aircraft-class-ids) · [Friend and enemy categories](guides/dataset.md#friend-and-enemy-categories) · [Reading the exports](architecture/pipeline.md#reading-the-exports) |
 | Prepare labeled photos and training splits | [Dataset guide](guides/dataset.md) · [SAM proposals for human review](guides/dataset.md#sam-proposals-for-human-review) |
-| Train or fine-tune a detector | [Training commands](guides/dataset.md#training-commands) · [Training stages](../core/train.py) |
+| Train or fine-tune a detector | [Training commands](guides/dataset.md#training-commands) · [Training stages](../src/core/train.py) |
 | Test a detector on new photos | [Prepare a test-only dataset](guides/evaluation.md#prepare-an-independent-test-set) · [Detector evaluation](guides/evaluation.md#detector-evaluation) |
 | Evaluate segmentation | [SAM with labeled boxes](guides/evaluation.md#sam-with-labeled-boxes) · [Full pipeline](guides/evaluation.md#full-pipeline) |
 | Inspect the original detector evidence | [Validation results](../README.md#validation-results) · [Archived plots](results/) |

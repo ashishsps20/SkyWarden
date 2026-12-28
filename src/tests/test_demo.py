@@ -6,10 +6,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from core.render import export_csv
-from data.common import allegiance
+from src.core.render import export_csv
+from src.data.common import allegiance
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 EXPORTS = ROOT / "docs" / "assets" / "exports"
 
 

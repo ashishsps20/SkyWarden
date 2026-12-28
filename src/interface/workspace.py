@@ -5,9 +5,9 @@ from pathlib import Path
 
 import streamlit as st
 
-from core.detector import LOG, MAX_MB, MIN_SCORE, summarize_allegiance
-from core.render import annotate, export_csv, export_png
-from core.segmentation import combine_masks
+from src.core.detector import LOG, MAX_MB, MIN_SCORE, summarize_allegiance
+from src.core.render import annotate, export_csv, export_png
+from src.core.segmentation import combine_masks
 
 from .session import prediction, segment_photo
 

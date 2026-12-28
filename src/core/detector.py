@@ -13,7 +13,7 @@ from PIL.Image import (
     open as open_image,  # Keep Pillow's decoder before YOLO patches Image.open.
 )
 
-from data.common import allegiance as classify_allegiance
+from src.data.common import allegiance as classify_allegiance
 
 from . import CHECKPOINT, ROOT
 from .weights import detector_from

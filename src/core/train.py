@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from data.dataset import check_dataset
+from src.data.dataset import check_dataset
 
 from .weights import detector_from
 

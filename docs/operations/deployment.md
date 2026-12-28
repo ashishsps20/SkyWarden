@@ -7,7 +7,7 @@
 Install [requirements.txt](../../requirements.txt) in a Python 3.13 virtual environment. The detector lives in [models/best.pt](../../models/best.pt). The app downloads [Meta's SAM ViT-B weights](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth) on first use when the default file is missing. To prepare a machine before starting the server, run both commands from the repository root.
 
 ```bash
-python -m core.segmentation --download
+python -m src.core.segmentation --download
 python -m streamlit run app.py
 ```
 
@@ -30,7 +30,7 @@ ec2df62732614e57411cdcf32a23ffdf28910380d03139ee0f4fcbe91eb8c912
 
 ## Streamlit deployment
 
-The public Community Cloud app uses the `main` branch, `app.py` and Python 3.14. The local setup uses Python 3.13. [packages.txt](../../packages.txt) lists Linux system libraries. The Python requirements select CPU wheels for Linux x86-64. Deploy the repository root. The entry point imports [the interface](../../interface/), [model code](../../core/) and [data tools](../../data/). Include the [interface assets](../../interface/assets/), `models/best.pt` and `.streamlit/config.toml`. The photos in `samples/` support tests and manual uploads.
+The public Community Cloud app uses the `main` branch, `app.py` and Python 3.14. The local setup uses Python 3.13. [packages.txt](../../packages.txt) lists Linux system libraries. The Python requirements select CPU wheels for Linux x86-64. Deploy the repository root. The entry point imports [the interface](../../src/interface/), [model code](../../src/core/) and [data tools](../../src/data/). Include the [interface assets](../../src/interface/assets/), `models/best.pt` and `.streamlit/config.toml`. The photos in `samples/` support tests and manual uploads.
 
 SkyWarden memory-maps compatible SAM checkpoints and [processes global attention heads sequentially on CPU](../architecture/pipeline.md#cpu-memory-use). The server still needs room for both models, image embeddings and concurrent sessions. If the host discards local files on restart, it may need to fetch SAM again. Confirm network access and writable storage before relying on a hosted instance. The [offline player](../assets/demo/index.html) works locally without the models.
 
@@ -54,6 +54,6 @@ GitHub plays the matching attachment directly in the [README](../../README.md#de
 
 1. Record the current interface using shareable inputs and both checkpoints. Keep inference waits and any edits clear in the walkthrough. Save the real downloads for comparison.
 2. Replace the [MP4 and poster](../assets/demo/) in place. Encode H.264 video with AAC sound and put the MP4 index before the media data for faster seeking. Check the [GitHub upload limits](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files).
-3. Update chapter offsets, duration, [transcript](../guides/walkthrough.md#transcript), screenshots and [example files](../assets/exports/). Update the duration in [the Streamlit player](../../interface/demo.py) and the offline timeline. Use `?demo=` followed by elapsed seconds in hosted links.
+3. Update chapter offsets, duration, [transcript](../guides/walkthrough.md#transcript), screenshots and [example files](../assets/exports/). Update the duration in [the Streamlit player](../../src/interface/demo.py) and the offline timeline. Use `?demo=` followed by elapsed seconds in hosted links.
 4. Upload the MP4 as a GitHub attachment and put its URL on its own line under [Demo video](../../README.md#demo-video). Keep one active recording. Check the rendered README while signed out, including audio and a seek near the end.
 5. Test [the mixed example at 1:21](https://skywarden.streamlit.app/?demo=81), the return to the uploader and the offline controls. Check that the video in the README matches the checked-in MP4.

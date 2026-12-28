@@ -7,9 +7,9 @@
 | Community Cloud shows “Error running app” | Check the latest **Manage app** logs for a startup error. If a deployment stalls after installation, [reboot the app](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/reboot-your-app) from the workspace, then upload [a test photo](../../samples/f16.jpg). |
 | “Could not process this photo” | Upload [a known photo](../../samples/be200.jpg). If it also fails, check the server logs for `Detection failed`. This happens before SAM starts. After a dependency update, use **Manage app → ⋮ → Reboot app** to restart the server. Refreshing the page leaves the server running. |
 | Missing detector | Check `models/best.pt` and the value of `YOLO_MODEL_PATH`. Use the actual checkpoint file. An HTML download or a Git LFS pointer cannot load. |
-| Incompatible labels | The detector must use the 77 [ordered class names](../../data/common.py) and a detection head. |
+| Incompatible labels | The detector must use the 77 [ordered class names](../../src/data/common.py) and a detection head. |
 | First run waits at Preparing SAM | The default download needs network access to Meta's file server, write access to `models/` and space for a 375 MB file. Follow the [offline instructions](deployment.md#checkpoints) if needed. |
-| SAM ViT-B checksum mismatch | Move the existing default `.pth` file aside. Run `python -m core.segmentation --download` to fetch a verified copy. Use a separate `SAM_CHECKPOINT` path for custom weights. |
+| SAM ViT-B checksum mismatch | Move the existing default `.pth` file aside. Run `python -m src.core.segmentation --download` to fetch a verified copy. Use a separate `SAM_CHECKPOINT` path for custom weights. |
 | SAM could not finish | Review the server logs, match the variant and file, and check available RAM. Try `SAM_DEVICE=cpu` if CUDA is unavailable. Check the local file digest before replacing a corrupt download. |
 | Photo appears without a box | Lower **Minimum score** to 25%. If no detection remains, SAM has no prompt. A missed detection is possible. |
 | The warning changes when the slider moves | The banner counts only visible boxes. Try [paired.png](../../samples/paired.png) at 25%, 80% and 100%. With no qualifying prediction, the app hides the warning and all exports. |

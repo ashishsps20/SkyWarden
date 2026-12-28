@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
@@ -49,12 +49,12 @@ def main():
             folder.mkdir(parents=True, exist_ok=True)
             image.save(folder / f"i{i}.png")
 
-        run("data.frames", tmp / "inputs", tmp / "full")
-        run("data.crops", tmp / "crops", tmp / "cropped")
+        run("src.data.frames", tmp / "inputs", tmp / "full")
+        run("src.data.crops", tmp / "crops", tmp / "cropped")
         weights = []
         for stage, data in [("full", "full"), ("frozen", "full"), ("crops", "cropped")]:
             run(
-                "core.train",
+                "src.core.train",
                 stage,
                 "--data",
                 tmp / data / "dataset.yaml",

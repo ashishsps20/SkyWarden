@@ -6,10 +6,10 @@ from pathlib import Path
 
 import yaml
 
-from core import CHECKPOINT
-from core.train import add_run_options, run_paths
-from core.weights import detector_from
-from data.common import file_sha256
+from src.core import CHECKPOINT
+from src.core.train import add_run_options, run_paths
+from src.core.weights import detector_from
+from src.data.common import file_sha256
 
 
 def evaluate(args):

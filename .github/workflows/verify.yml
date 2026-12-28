@@ -44,15 +44,15 @@ jobs:
       - name: Check command-line entry points without running models
         run: |
           modules=(
-            data.frames data.crops data.proposals
-            core.segmentation core.train
-            evaluation.detection evaluation.masks
+            src.data.frames src.data.crops src.data.proposals
+            src.core.segmentation src.core.train
+            src.evaluation.detection src.evaluation.masks
           )
           for entry in "${modules[@]}"; do
             python -m "$entry" --help > /dev/null
           done
       - name: Check the app, detector, data preparation and evaluation fixtures
-        run: python -m unittest discover -s tests -v
+        run: python -m unittest discover -s src/tests -v
       - name: Smoke test training stages on synthetic inputs
         if: github.event_name == 'workflow_dispatch' && inputs.smoke_training && matrix.python == '3.13'
-        run: python tests/smoke_training.py
+        run: python src/tests/smoke_training.py

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-from core import ROOT
-from core.segmentation import CHECKPOINTS, load_sam
+from src.core import ROOT
+from src.core.segmentation import CHECKPOINTS, load_sam
 
 from .common import IMAGE_TYPES, dataset_image, new_output
 

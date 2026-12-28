@@ -10,11 +10,11 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from core.detector import Detection
-from core.segmentation import Segment
-from data.dataset import check_dataset
-from data.frames import convert
-from evaluation import detection, masks
+from src.core.detector import Detection
+from src.core.segmentation import Segment
+from src.data.dataset import check_dataset
+from src.data.frames import convert
+from src.evaluation import detection, masks
 
 
 class EvaluationTests(unittest.TestCase):
@@ -64,7 +64,7 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(Path(config["test"]), self.data.parent / "test/images")
         self.assertEqual(len(list(Path(config["test"]).iterdir())), 2)
 
-    @patch("evaluation.detection.detector_from")
+    @patch("src.evaluation.detection.detector_from")
     def test_detector_evaluation_selects_test_and_records_metrics(self, loader):
         result = SimpleNamespace(save_dir=self.run, results_dict={"fixture": 0.5})
 
@@ -80,8 +80,8 @@ class EvaluationTests(unittest.TestCase):
         loader.assert_called_once_with(self.checkpoint)
         self.assertEqual(self.report()["metrics"], {"fixture": 0.5})
 
-    @patch("evaluation.masks.load_sam")
-    @patch("evaluation.masks.segment_boxes")
+    @patch("src.evaluation.masks.load_sam")
+    @patch("src.evaluation.masks.segment_boxes")
     def test_reference_prompts_and_exact_overlap(self, segment, load):
         mask = Image.new("1", (8, 4))
         mask.paste(255, (4, 0, 8, 4))
@@ -98,9 +98,9 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(result["image_mean"]["dice"], 0.5)
         self.assertIsNone(result["images"][1]["iou"])
 
-    @patch("evaluation.masks.load_sam")
-    @patch("evaluation.masks.predict", return_value=[])
-    @patch("evaluation.masks.segment_boxes")
+    @patch("src.evaluation.masks.load_sam")
+    @patch("src.evaluation.masks.predict", return_value=[])
+    @patch("src.evaluation.masks.segment_boxes")
     def test_missed_detection_counts_against_pipeline(self, segment, predict, _load):
         args = [*self.mask_args, "--prompts", "detector", "--weights", str(self.checkpoint)]
         with patch.object(sys, "argv", args):
@@ -110,9 +110,9 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(self.report()["pixel_totals"]["fn"], 16)
         self.assertEqual(self.report()["image_mean"]["iou"], 0)
 
-    @patch("evaluation.masks.load_sam")
-    @patch("evaluation.masks.predict")
-    @patch("evaluation.masks.segment_boxes")
+    @patch("src.evaluation.masks.load_sam")
+    @patch("src.evaluation.masks.predict")
+    @patch("src.evaluation.masks.segment_boxes")
     def test_detector_prompts_include_false_positives(self, segment, predict, _load):
         box = Detection("F16", 0.75, (2, 0, 6, 4))
         predict.return_value = [box]
@@ -150,7 +150,7 @@ class EvaluationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "aligned"):
             masks.read_pair(self.data.parent / "test/images/aircraft.png", mask)
 
-    @patch("evaluation.masks.load_sam")
+    @patch("src.evaluation.masks.load_sam")
     def test_unpaired_or_invalid_reference_cannot_produce_a_report(self, _load):
         mask = self.masks / "aircraft.png"
         mask.unlink()

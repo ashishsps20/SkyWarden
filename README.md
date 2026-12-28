@@ -1,14 +1,14 @@
 <div align="center">
-  <img src="interface/assets/mark.svg" width="68" height="68" alt="">
+  <img src="src/interface/assets/mark.svg" width="68" height="68" alt="">
   <h1>SkyWarden</h1>
   <p><strong>Find aircraft in a photo and trace their outlines.</strong><br>
   Inspect predictions across 77 aircraft types, compare boxes with masks and export the results.</p>
   <p>
     <a href="models/best.pt"><img src="https://img.shields.io/badge/YOLOv8m-77_types-0B3B56" alt="YOLOv8m with 77 aircraft types"></a>
-    <a href="core/segmentation.py"><img src="https://img.shields.io/badge/Segment_Anything-ViT--B-08786C" alt="Segment Anything ViT-B"></a>
+    <a href="src/core/segmentation.py"><img src="https://img.shields.io/badge/Segment_Anything-ViT--B-08786C" alt="Segment Anything ViT-B"></a>
     <a href="#quick-start"><img src="https://img.shields.io/badge/Python-3.13-356FA2?logo=python&amp;logoColor=white" alt="Python 3.13"></a>
     <a href="requirements.txt"><img src="https://img.shields.io/badge/PyTorch-2.14.1-BC472B?logo=pytorch&amp;logoColor=white" alt="PyTorch 2.14.1"></a>
-    <a href="interface/workspace.py"><img src="https://img.shields.io/badge/Streamlit-1.66.0-BC3446?logo=streamlit&amp;logoColor=white" alt="Streamlit 1.66.0"></a>
+    <a href="src/interface/workspace.py"><img src="https://img.shields.io/badge/Streamlit-1.66.0-BC3446?logo=streamlit&amp;logoColor=white" alt="Streamlit 1.66.0"></a>
     <a href="https://github.com/Arpan01574/SkyWarden/actions/workflows/verify.yml"><img src="https://github.com/Arpan01574/SkyWarden/actions/workflows/verify.yml/badge.svg?branch=main&amp;event=push" alt="GitHub Actions status"></a>
   </p>
 
@@ -109,7 +109,7 @@ Activate with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/
 
 ```bash
 python -m pip install -r requirements.txt
-python -m core.segmentation --download
+python -m src.core.segmentation --download
 python -m streamlit run app.py
 ```
 
@@ -162,11 +162,11 @@ flowchart LR
 
 | Stage | Tools and code | What happens |
 | --- | --- | --- |
-| Prepare | [Pillow](core/detector.py) | Validate the image, apply its orientation and limit the long edge to 2,048 pixels. |
-| Detect | [YOLOv8m](core/weights.py) · [PyTorch](core/detector.py) | Predict box coordinates, type and score. The [lookup](data/common.py) assigns Friend, Enemy or Unknown. |
-| Segment | [SAM ViT-B](core/segmentation.py) · [CPU attention](core/sam_cpu.py) | Encode the photo once, then use each box as a prompt. On CPU, process attention heads one at a time to reduce peak memory. |
-| Inspect | [Streamlit](interface/workspace.py) · [Session state](interface/session.py) | Reuse predictions and masks as the slider changes. Update the banner, boxes and counts together. |
-| Export | [Pillow and CSV](core/render.py) | Save the overlay, binary mask and one row per visible detection. |
+| Prepare | [Pillow](src/core/detector.py) | Validate the image, apply its orientation and limit the long edge to 2,048 pixels. |
+| Detect | [YOLOv8m](src/core/weights.py) · [PyTorch](src/core/detector.py) | Predict box coordinates, type and score. The [lookup](src/data/common.py) assigns Friend, Enemy or Unknown. |
+| Segment | [SAM ViT-B](src/core/segmentation.py) · [CPU attention](src/core/sam_cpu.py) | Encode the photo once, then use each box as a prompt. On CPU, process attention heads one at a time to reduce peak memory. |
+| Inspect | [Streamlit](src/interface/workspace.py) · [Session state](src/interface/session.py) | Reuse predictions and masks as the slider changes. Update the banner, boxes and counts together. |
+| Export | [Pillow and CSV](src/core/render.py) | Save the overlay, binary mask and one row per visible detection. |
 
 When no detection meets the cutoff, the app hides the mask, alerts and exports. If SAM cannot finish, the interface labels the box preview and withholds the mask and segmented image. See the [pipeline guide](docs/architecture/pipeline.md) for failure handling and cache boundaries.
 
@@ -176,10 +176,10 @@ The bundled detector recognizes **77 aircraft types**. Version 105 of the [Kaggl
 
 | Workflow | Entry points |
 | --- | --- |
-| Prepare full images or crops | [Convert box annotations](data/frames.py) · [Prepare labeled crops](data/crops.py) |
-| Review unlabeled training images | [Generate SAM proposals for human review](data/proposals.py) |
-| Train and fine-tune | [Training stages](core/train.py) · [Commands and manifests](docs/guides/dataset.md#training-commands) |
-| Evaluate on separate labeled data | [Detector metrics](evaluation/detection.py) · [SAM and full-pipeline metrics](evaluation/masks.py) · [Evaluation guide](docs/guides/evaluation.md) |
+| Prepare full images or crops | [Convert box annotations](src/data/frames.py) · [Prepare labeled crops](src/data/crops.py) |
+| Review unlabeled training images | [Generate SAM proposals for human review](src/data/proposals.py) |
+| Train and fine-tune | [Training stages](src/core/train.py) · [Commands and manifests](docs/guides/dataset.md#training-commands) |
+| Evaluate on separate labeled data | [Detector metrics](src/evaluation/detection.py) · [SAM and full-pipeline metrics](src/evaluation/masks.py) · [Evaluation guide](docs/guides/evaluation.md) |
 
 The full-image converter uses an approximate 70/20/10 training, validation and test split. The crop converter preserves supplied splits. Both record image digests. Use `--test-only` to [reserve an independent test set](docs/guides/evaluation.md#prepare-an-independent-test-set).
 
@@ -216,7 +216,7 @@ The [evaluation guide](docs/guides/evaluation.md) shows how to use a separate te
 
 ```bash
 python -m pip check
-python -m unittest discover -s tests -v
+python -m unittest discover -s src/tests -v
 ```
 
 <details>
@@ -224,11 +224,11 @@ python -m unittest discover -s tests -v
 
 | Suite | Coverage |
 | --- | --- |
-| [App](tests/test_app.py) | Demo timestamps, return to upload, local startup, photo replacement, real YOLO inference, cached views, mixed alerts and score filtering |
-| [Data](tests/test_data.py) · [Proposals](tests/test_proposals.py) | File pairs, normalized labels, split isolation, source preservation and proposal review |
-| [Segmentation](tests/test_segmentation.py) | Checkpoint validation, CPU attention equivalence, box prompts, overlapping masks and exports |
-| [Demo exports](tests/test_demo.py) | Saved CSV schema, type mappings, image dimensions and white pixel counts for the three recorded inputs |
-| [Evaluation](tests/test_evaluation.py) | Held-out splits, mask alignment, IoU, Dice, missed detections and false positives |
+| [App](src/tests/test_app.py) | Demo timestamps, return to upload, local startup, photo replacement, real YOLO inference, cached views, mixed alerts and score filtering |
+| [Data](src/tests/test_data.py) · [Proposals](src/tests/test_proposals.py) | File pairs, normalized labels, split isolation, source preservation and proposal review |
+| [Segmentation](src/tests/test_segmentation.py) | Checkpoint validation, CPU attention equivalence, box prompts, overlapping masks and exports |
+| [Demo exports](src/tests/test_demo.py) | Saved CSV schema, type mappings, image dimensions and white pixel counts for the three recorded inputs |
+| [Evaluation](src/tests/test_evaluation.py) | Held-out splits, mask alignment, IoU, Dice, missed detections and false positives |
 
 Tests use the bundled detector and controlled segmentation and evaluation fixtures. The [recorded walkthrough](#demo-video) uses the real SAM ViT-B weights.
 
@@ -236,28 +236,19 @@ Tests use the bundled detector and controlled segmentation and evaluation fixtur
 
 ## Project structure
 
-Start with [`app.py`](app.py). It opens the [photo workspace](interface/workspace.py) by default and the [video player](interface/demo.py) when the URL includes `?demo=`.
+Start with [`app.py`](app.py). It opens the [photo workspace](src/interface/workspace.py) by default and the [video player](src/interface/demo.py) when the URL includes `?demo=`.
 
 ```text
 SkyWarden/
 ├── app.py                Streamlit entry point
-├── interface/
-│   ├── workspace.py      Photo upload and results
-│   ├── session.py        Predictions and mask cache
-│   ├── demo.py           Video and chapter links
-│   └── assets/           Header, logo and artwork
-├── core/
-│   ├── weights.py        Detector loading and checks
-│   ├── detector.py       Image checks and YOLO boxes
-│   ├── segmentation.py   SAM masks and overlays
-│   ├── sam_cpu.py        CPU attention for SAM
-│   ├── render.py         PNG and CSV exports
-│   └── train.py          Training and fine-tuning
-├── data/                 Class IDs, labels and splits
-├── evaluation/           Detector and mask metrics
+├── src/
+│   ├── interface/        Streamlit workspace, session state, demo and artwork
+│   ├── core/             Detector, checkpoints, SAM, rendering and training
+│   ├── data/             Class lookup, splits, converters and proposals
+│   ├── evaluation/       Detection and mask metrics
+│   └── tests/            Regression and smoke tests
 ├── models/best.pt        Bundled YOLOv8m weights
-├── samples/              Photos for the walkthrough
-├── tests/                Regression and smoke tests
+├── samples/              Three aircraft photos and one two-photo test sheet
 ├── docs/
 │   ├── README.md         Documentation index
 │   ├── guides/           Walkthrough, data and testing
@@ -266,15 +257,20 @@ SkyWarden/
 │   ├── assets/           Demo, screenshots and exports
 │   ├── results/          Training and validation plots
 │   └── licenses/         Third-party license text
-├── .github/workflows/    Automated checks
+├── .github/              CI workflow, issue and pull request templates
 ├── .streamlit/           Theme and page settings
-├── requirements.txt      Python dependencies
-└── packages.txt          Linux system libraries
+├── requirements.txt      Pinned Python dependencies
+├── packages.txt          Linux system libraries
+├── SECURITY.md           Private reporting and safe deployment
+├── CONTRIBUTING.md       Setup, tests and submission checklist
+└── README.md             Quick start, demo and detector results
 ```
 
-**Follow one upload** · [Detect aircraft](core/detector.py) → [Look up the label](data/common.py) → [Trace the outline](core/segmentation.py) → [Export the result](core/render.py)
+**Follow one upload** · [Detect aircraft](src/core/detector.py) → [Look up the label](src/data/common.py) → [Trace the outline](src/core/segmentation.py) → [Export the result](src/core/render.py)
 
 [Sample photos](samples/) · [Example exports](docs/assets/exports/) · [Training plots](docs/results/) · [Documentation index](docs/README.md)
+
+**Project files** · [Python dependencies](requirements.txt) · [Linux packages](packages.txt) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ## Limitations and privacy
 
