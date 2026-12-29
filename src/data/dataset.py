@@ -1,8 +1,10 @@
 """Write each image and label pair once and retain its split and source provenance."""
 
 import csv
+import hashlib
 import math
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
@@ -80,18 +82,29 @@ def read_boxes(path, *, allow_empty=False):
     return boxes
 
 
+@dataclass
+class Dataset:
+    path: Path
+    splits: dict
+    images: dict
+
+
 def check_dataset(path, *, evaluation=False):
-    """Require local converter paths and check labels and cross-split duplicates."""
+    return inspect_dataset(path, evaluation=evaluation).path
+
+
+def inspect_dataset(path, *, evaluation=False):
+    """Fingerprint the actual images and labels, independent of the checkout path."""
     path = Path(path).resolve(strict=True)
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(config, dict) or config.get("names") != CLASS_NAMES:
-        raise ValueError("Expected the 77 classes in data/common.py order.")
+        raise ValueError("Expected the 77 classes in src/data/common.py order.")
     if set(config) != {"names", *SPLITS} or path.suffix != ".yaml":
         raise ValueError("Use the local dataset.yaml produced by a converter.")
     standalone = config["train"] is None and config["val"] is None
     if standalone and not evaluation:
         raise ValueError("A test-only dataset cannot be used for training.")
-    seen = {}
+    seen, summaries, digests = {}, {}, {}
     for split in ("test",) if standalone else SPLITS:
         if config[split] != f"{split}/images":
             raise ValueError(f"Expected {split}/images relative to dataset.yaml.")
@@ -115,8 +128,29 @@ def check_dataset(path, *, evaluation=False):
                 label.is_symlink() or not label.is_file() or label.name not in expected
             ):
                 raise ValueError(f"Unexpected label without a matching local image: {label}")
-        for image in files:
-            read_boxes(labels / f"{image.stem}.txt", allow_empty=standalone)
+        fingerprint = hashlib.sha256()
+        classes = set()
+        instances = localized = 0
+        digests[split] = set()
+        for image in sorted(files, key=lambda item: item.name):
+            label = labels / f"{image.stem}.txt"
+            boxes = read_boxes(label, allow_empty=standalone)
+            if len(set(boxes)) != len(boxes):
+                raise ValueError(f"Duplicate annotations in {label}")
+            classes.update(box[0] for box in boxes)
+            instances += len(boxes)
+            localized += sum(w < 1 or h < 1 for _, _, _, w, h in boxes)
             image_size(image)
-            _check_split(image, split, seen)
-    return path
+            digest = _check_split(image, split, seen)
+            digests[split].add(digest)
+            fingerprint.update(image.name.encode("utf-8") + b"\0")
+            fingerprint.update(bytes.fromhex(digest))
+            fingerprint.update(bytes.fromhex(file_sha256(label)))
+        summaries[split] = {
+            "images": len(files),
+            "instances": instances,
+            "classes": len(classes),
+            "localized": localized,
+            "sha256": fingerprint.hexdigest(),
+        }
+    return Dataset(path, summaries, digests)

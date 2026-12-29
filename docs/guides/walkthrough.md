@@ -6,7 +6,9 @@ The 1:48 recording follows one local session with YOLOv8m and SAM ViT-B. The app
 
 ## Follow the recording
 
-Start the [local app](../../README.md#quick-start) or open [Streamlit](https://skywarden.streamlit.app/). Use the three files in the [results table](#recorded-results) in order. Select a time below to open the Streamlit video at that chapter, then press **Play**. Use **Try a photo** to return to the uploader.
+Start the [local app](../../README.md#quick-start) or open [Streamlit](https://skywarden.streamlit.app/). Upload [be200.jpg](../../samples/be200.jpg), [us2.jpg](../../samples/us2.jpg) and [paired.png](../../samples/paired.png), one at a time. The fourth file, [f16.jpg](../../samples/f16.jpg), supplies the right half of the sheet.
+
+To watch a step, select a time below and press **Play**. Choose **Try a photo** to return to the uploader.
 
 | Time | Chapter | What to try |
 | --- | --- | --- |
@@ -24,7 +26,9 @@ Start the [local app](../../README.md#quick-start) or open [Streamlit](https://s
 
 ## Recorded results
 
-These are outputs from the bundled detector at a 25% cutoff. The examples have no verified type labels or reference masks. The names of the files play no part in the predictions.
+The recording used YOLOv8m and SAM ViT-B at a **25%** cutoff. The samples have no verified type labels or reference masks. The filenames do not influence predictions.
+
+After [publishing another detector](dataset.md#publish-a-selected-detector), compare the numbered boxes, displayed labels and downloads for your current predictions. The recording and its CSV files still describe the original run.
 
 | Input | Prediction and lookup | Selected pixels | Downloads |
 | --- | --- | ---: | --- |
@@ -59,6 +63,8 @@ For this one detection, `mask_pixels` matches the white pixel count in the PNG. 
 See [export formats](../architecture/pipeline.md#reading-the-exports) for the coordinate system and how to interpret the SAM quality column.
 
 ## Verify the pixel count
+
+For the recorded side view, the white pixels in the saved mask should match the CSV count. This checks the export. Use [labeled masks](evaluation.md#reference-masks) to assess whether the outline is accurate.
 
 Run this Python snippet from the project root with Pillow installed. It reads the [binary mask](../assets/exports/skywarden-mask.png) and the CSV saved from the app. No model weights are needed.
 

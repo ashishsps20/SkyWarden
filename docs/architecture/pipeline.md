@@ -2,18 +2,24 @@
 
 [Project overview](../../README.md) · [Data preparation](../guides/dataset.md) · [Deployment](../operations/deployment.md)
 
+[![How SkyWarden turns one upload into boxes, masks and exports](skywarden-architecture.svg)](skywarden-architecture.svg)
+
+[app.py](../../app.py) opens the [photo workspace](../../src/interface/workspace.py) by default. A `?demo=` URL selects the [recorded demo](../../src/interface/demo.py) without loading either model.
+
+For a photo, YOLO predicts boxes on the oriented image. SAM receives the same image and a box prompt for each detection. **Minimum score** filters the cached results. The type lookup determines the banner and category shown in the table and CSV.
+
 ## One coordinate system
 
 SkyWarden uses the same oriented RGB image for the detector, mask prompts, exports and pixel statistics. The browser may scale a preview to fit the screen. Use the dimensions printed below the photo for measurements.
 
 | Stage | Implementation | Contract |
 |---|---|---|
-| Decode | [detector.py](../../core/detector.py) | Check the payload and dimensions, apply EXIF orientation, scale 16-bit grayscale, convert to RGB and limit the long edge to 2,048 pixels. |
-| Detect | [weights.py](../../core/weights.py) · [detector.py](../../core/detector.py) | Check the detection task and ordered labels. YOLO returns a type, score and pixel bounds per detection. Discard degenerate boxes and sort by score. |
-| Classify allegiance | [common.py](../../data/common.py) · [detector.py](../../core/detector.py) | Map each predicted aircraft type to **Friend** (42 types), **Enemy** (35 types) or **Unknown**. `FA18` normalizes to `F18`. |
-| Segment | [segmentation.py](../../core/segmentation.py) | Set the RGB image once on a fresh `SamPredictor`. Pass each box as `[left, top, right, bottom]` in pixels. Request a single mask per prompt. |
-| Filter | [workspace.py](../../interface/workspace.py) | Apply the same minimum score to each detection, its allegiance alert/counts and its corresponding mask. Because detections are sorted by score, each visible box retains its matching mask. |
-| Measure and export | [render.py](../../core/render.py) · [workspace.py](../../interface/workspace.py) | Tint visible masks and draw labeled boxes by allegiance (green = Friend, red = Enemy with priority over overlaps, slate = Unknown), show status alerts and export per-object measurements. |
+| Decode | [detector.py](../../src/core/detector.py) | Check the payload and dimensions, apply EXIF orientation, scale 16-bit grayscale, limit the long edge to 2,048 pixels and convert to RGB. |
+| Detect | [weights.py](../../src/core/weights.py) · [detector.py](../../src/core/detector.py) | Check the detection task and ordered labels. YOLO returns a type, score and pixel bounds per detection. Discard degenerate boxes and sort by score. |
+| Classify allegiance | [common.py](../../src/data/common.py) · [detector.py](../../src/core/detector.py) | Map each predicted aircraft type to **Friend** (42 types), **Enemy** (35 types) or **Unknown**. `FA18` normalizes to `F18`. |
+| Segment | [segmentation.py](../../src/core/segmentation.py) | Set the RGB image once on a fresh `SamPredictor`. Pass each box as `[left, top, right, bottom]` in pixels. Request a single mask per prompt. |
+| Filter | [workspace.py](../../src/interface/workspace.py) | Apply the same minimum score to each detection, its allegiance alert/counts and its corresponding mask. Because detections are sorted by score, each visible box retains its matching mask. |
+| Measure and export | [render.py](../../src/core/render.py) · [workspace.py](../../src/interface/workspace.py) | Tint visible masks and draw labeled boxes by allegiance (green = Friend, red = Enemy with priority over overlaps, slate = Unknown), show status alerts and export per-object measurements. |
 
 The [SAM predictor](https://github.com/facebookresearch/segment-anything/blob/main/segment_anything/predictor.py) takes the detection rectangle as a prompt. It receives no Friend or Enemy label. The renderer applies color after segmentation.
 
@@ -32,7 +38,7 @@ The panel shows up to five score bars. Counts, the overlay, the coverage table a
 
 ## CPU memory use
 
-On CPU, [global attention](../../core/sam_cpu.py) processes one head at a time. Each head still attends to all image tokens using the checkpoint's projections and relative positions. SAM's windowed blocks and CUDA path use the original implementation. The [regression test](../../tests/test_segmentation.py) compares the CPU output with SAM's attention on the same input and weights.
+On CPU, [global attention](../../src/core/sam_cpu.py) processes one head at a time. Each head still attends to all image tokens using the checkpoint's projections and relative positions. SAM's windowed blocks and CUDA path use the original implementation. The [regression test](../../src/tests/test_segmentation.py) compares the CPU output with SAM's attention on the same input and weights.
 
 ## Why a mask may be unavailable
 
@@ -57,7 +63,7 @@ The CSV always includes `id`, `type`, `allegiance`, `score`, `left`, `top`, `rig
 
 ## Session boundaries
 
-The [session module](../../interface/session.py) and detector cache each model separately by checkpoint path and file metadata. A lock protects each shared model during inference. The SAM predictor and its image embedding belong to a single call.
+The [session module](../../src/interface/session.py) tracks the uploaded bytes and detector file identity. For a published model, it also verifies the checkpoint SHA-256 against the metrics report. Changing the detector invalidates the cached boxes and masks for that photo. SAM has its own cache keyed by file, variant and device. Each shared model has an inference lock.
 
 The uploader starts empty. Each session retains predictions for one photo at a time. Replacing or removing the upload clears the previous prediction and masks before validation. A replacement can send an empty value while the next file is still uploading. The widget keeps the same key so that file reaches the current session. Changing the view or minimum score reuses the current results.
 
@@ -65,6 +71,14 @@ A new photo runs YOLO at the 25% floor. Once a box is visible, SAM encodes the p
 
 ## Training and evidence
 
-The [converters](../../data/) publish a new dataset only after all three splits and the manifest are complete. The separate [proposal tool](../../data/proposals.py) uses [automatic mask generation](https://github.com/facebookresearch/segment-anything/blob/main/segment_anything/automatic_mask_generator.py) on unlabeled training images. A person must inspect these candidates and assign classes before training.
+The [converters](../../src/data/) publish a new dataset only after all three splits and the manifest are complete. The separate [proposal tool](../../src/data/proposals.py) uses [automatic mask generation](https://github.com/facebookresearch/segment-anything/blob/main/segment_anything/automatic_mask_generator.py) on unlabeled training images. A person must inspect these candidates and assign classes before training.
 
-The bundled detector records Ultralytics 8.3.73, a starting file named `best10.pt`, 20 epochs, 20 frozen layers, 640-pixel inputs and a batch size of 16. The original starting checkpoint and partition are unavailable. The [current training commands](../guides/dataset.md#training-commands) start new experiments. The [stored metrics](../../README.md#validation-results) describe the historical run.
+The recorded detector used Ultralytics 8.3.73, a starting file named `best10.pt`, 20 epochs, 20 frozen layers, 640-pixel inputs and a batch size of 16. The starting file and its split manifest are unavailable.
+
+| Stage | Output | Used by |
+|---|---|---|
+| [Train](../../src/core/train.py) | Validation-selected `weights/best.pt`, history and private `training.json` | Test evaluation and further fine-tuning |
+| [Evaluate](../../src/evaluation/detection.py) | Full test counts, checkpoint digest and scores | Run report and optional publication |
+| [Publish](../../src/evaluation/release.py) | `docs/results/current/`, README results and `models/best.pt` | Default app and documented model results |
+
+[Publication](../guides/dataset.md#publish-a-selected-detector) stages the files before swapping them under a lock. The [installer](../../src/core/publication.py) places the detector last and keeps recovery files until the swap completes. A custom `YOLO_MODEL_PATH` uses its own detector and hides the default model’s test summary.

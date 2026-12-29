@@ -19,6 +19,8 @@ For example, the [recorded photo](../../samples/be200.jpg) has a filename that s
 
 The [two-photo test](walkthrough.md#recorded-results) places `us2.jpg` on the left and `f16.jpg` on the right. Each panel is 540 × 362 pixels with a 10-pixel divider. Keep this sheet with its sources when checking for related images. Its file digest differs from both inputs.
 
+To test a private photo, run `python app.py` and upload it directly from your computer. Keep the original outside the repository. If it exceeds 20 MiB, 20 megapixels or 8,192 pixels per side, upload a resized copy.
+
 ## Class IDs and full frames
 
 The 77 labels describe aircraft types. The data splits are for training, validation and testing.
@@ -35,7 +37,7 @@ frame.jpg,1920,1080,F16,480,270,1440,810
 This produces `27 0.5 0.5 0.5 0.5`. The four numbers after the type ID are the normalized center coordinates, width and height. Reversed, zero-area and out-of-bounds boxes are rejected. The CSV dimensions must match the decoded image. The file stem establishes the pair. If the CSV includes a filename, its stem must match. Use images with orientation baked into the pixels and matching labels.
 
 ```bash
-python -m data.frames datasets/raw datasets/frames --seed 42
+python -m src.data.frames datasets/raw datasets/frames --seed 42
 ```
 
 Provide at least three distinct pairs. The converter shuffles sorted stems with the supplied seed, reserves roughly 20% for validation and 10% for testing, and keeps at least one example in each split. The remaining images go to training. The split does not stratify by type or group related scenes. Inspect the manifest for those issues before evaluating a model.
@@ -45,7 +47,7 @@ Provide at least three distinct pairs. The converter shuffles sorted stems with 
 Provide pre-split directories in the form `datasets/crops/train/F16/photo.png`. The three parent directories must be `train`, `val` and `test`, each with at least one image in a known class folder. Each crop receives a single full-image detection box. The converter prefixes filenames with their class folder to avoid collisions and preserves all source files.
 
 ```bash
-python -m data.crops datasets/crops datasets/crop_boxes
+python -m src.data.crops datasets/crops datasets/crop_boxes
 ```
 
 Each converter writes a new destination containing the following files and directories.
@@ -58,7 +60,7 @@ val/images/     val/labels/
 test/images/    test/labels/
 ```
 
-The [converter](../../data/dataset.py) writes `source`, `split`, `image` and `sha256` to the manifest. The digest covers the copied image bytes. Identical image bytes in different splits, colliding output labels and overlapping input/output paths are rejected. Choose a new destination for each run. No conversion command deletes the originals.
+The [converter](../../src/data/dataset.py) writes `source`, `split`, `image` and `sha256` to the manifest. The digest covers the copied image bytes. Identical image bytes in different splits, colliding output labels and overlapping input/output paths are rejected. Choose a new destination for each run. No conversion command deletes the originals.
 
 Before training or evaluation, SkyWarden decodes each image and checks that each photo has exactly one matching `.txt` label file. It reports damaged images, unmatched labels and photos that rely on EXIF rotation or mirroring. Correct the source photo and its coordinates together, then regenerate the dataset in a new directory.
 
@@ -67,7 +69,7 @@ Before training or evaluation, SkyWarden decodes each image and checks that each
 The app requires SAM for segmentation. This separate data preparation command uses SAM to suggest regions when training images have no boxes yet. Prepare the [ViT-B checkpoint](../operations/deployment.md#checkpoints) first. Put unlabeled images under `datasets/review_input/train/images/`.
 
 ```bash
-python -m data.proposals datasets/review_input datasets/proposals --variant vit_b --checkpoint models/sam_vit_b_01ec64.pth
+python -m src.data.proposals datasets/review_input datasets/proposals --variant vit_b --checkpoint models/sam_vit_b_01ec64.pth
 ```
 
 The generator skips matching files under `train/labels/`, even empty ones, and leaves validation and test images alone. It writes a JSON file per image to a separate directory with normalized center coordinates, box width and height, predicted overlap and stability. Review the geometry, remove unrelated regions and assign real labels before conversion. Training never consumes these proposals automatically.
@@ -77,9 +79,9 @@ The generator skips matching files under `train/labels/`, even empty ones, and l
 Start a new run for each stage. These commands use the CPU by default. Adjust `--batch` and `--device` for your machine. Full-frame training initializes YOLOv8m from scratch unless you supply a local checkpoint. Fine-tuning requires an existing detector with matching label order. Each stage starts a new optimizer run.
 
 ```bash
-python -m core.train full --data datasets/frames/dataset.yaml --output runs/full
-python -m core.train frozen --data datasets/frames/dataset.yaml --weights runs/full/weights/best.pt --output runs/frozen
-python -m core.train crops --data datasets/crop_boxes/dataset.yaml --weights runs/frozen/weights/best.pt --output runs/crops
+python -m src.core.train full --data datasets/frames/dataset.yaml --output runs/full
+python -m src.core.train frozen --data datasets/frames/dataset.yaml --weights runs/full/weights/best.pt --output runs/frozen
+python -m src.core.train crops --data datasets/crop_boxes/dataset.yaml --weights runs/frozen/weights/best.pt --output runs/crops
 ```
 
 | Stage | Default epochs | Frozen layers | Starting point |
@@ -88,21 +90,54 @@ python -m core.train crops --data datasets/crop_boxes/dataset.yaml --weights run
 | `frozen` | 10 | 20 | A previous detector checkpoint |
 | `crops` | 10 | 20 | A previous detector checkpoint and the converted crop data |
 
-The [training command](../../core/train.py) defaults to a batch size of 16, an image size of 640 and seed 42. Keep the generated manifest, starting checkpoint, run arguments, logs and software versions with each experiment. Only evaluate on held-out labels after selecting a model. Training writes to the designated run directory and never replaces the demo weights.
+The [training command](../../src/core/train.py) defaults to a batch size of 16, an image size of 640 and seed 42. Each successful stage saves `weights/best.pt`, `results.csv`, plots and a private `training.json` in its own run folder. Keep that folder intact. Use validation results to choose a final stage before inspecting the test set.
+
+### Publish a selected detector
+
+Choose a route only after selecting the final training stage. Use a new output directory. **`--publish` replaces the local default detector and results** after the requested evaluations succeed. It never uploads files to GitHub or Streamlit.
+
+| Goal | Command |
+| --- | --- |
+| Train from scratch, test and activate | `python -m src.core.train full --data datasets/frames/dataset.yaml --output runs/final --publish` |
+| Fine-tune, test and activate | `python -m src.core.train frozen --data datasets/frames/dataset.yaml --weights runs/full/weights/best.pt --output runs/final-frozen --publish` |
+| Test and activate an already trained run | `python -m src.evaluation.detection --weights runs/frozen/weights/best.pt --data datasets/held_out/dataset.yaml --output runs/final-test --publish` |
+
+Keep the run directory intact. The third command checks `training.json` alongside `weights/`, the selected checkpoint, `results.csv` and `results.png`. To test the bundled detector on its own, follow [detector evaluation](evaluation.md#detector-evaluation) without `--publish`.
+
+| Test input | How to choose it |
+|---|---|
+| Full or frozen stage | Uses the dataset’s test split by default. Pass `--test-data datasets/held_out/dataset.yaml` for a separate test set. |
+| Crop stage | Supply `--test-data` with full-frame boxes. A crop labeled across its entire frame cannot demonstrate localization. |
+| Mask quality | Add `--masks datasets/reference_masks` with [one independent PNG per test image](evaluation.md#reference-masks). |
+
+The publication checks reject repeated test images and exact matches with recorded training or validation images. Review the original photos and their crops together. Re-encoding or cropping changes the file digest.
+
+| Output | What changes after all requested checks succeed |
+| --- | --- |
+| `models/best.pt` | The validation-selected checkpoint becomes the default on the next app refresh. |
+| `docs/results/current/` | A matching metrics report, epoch history and plots replace the previous published set. Keep personal files outside this generated folder. |
+| [README results](../../README.md#validation-results) | Split counts, training settings, validation scores, test metrics and available mask scores refresh together. |
+| Run directory | Retains the detailed data, including private per-image outputs. The original recording, screenshots and sample exports remain examples of the recorded model. |
+
+Back up the current detector before replacing it if you want to use it again. An interrupted file swap rolls back on the next app start or publication. The app follows [`YOLO_MODEL_PATH`](../operations/deployment.md#checkpoints) when set. Leave it unset or use `models/best.pt` to see the published results. No publication runs when opening the app.
+
+### Check training without a dataset
+
+Run `python src/tests/smoke_training.py` only when you want to exercise training. The [smoke test](../../src/tests/smoke_training.py) generates six images, keeps crops in their source splits and runs one CPU epoch per stage. It verifies each checkpoint and training record in temporary storage. The app’s detector stays unchanged.
 
 ## Independent evaluation
 
 Use an independently labeled test set after model selection. Review the manifest for related frames and keep them in the same split. The digest check detects identical files, while resized or re-encoded copies require a separate review. A new random split of the original data cannot demonstrate independence from an older checkpoint with an unknown training split.
 
 ```bash
-python -m evaluation.detection --data datasets/frames/dataset.yaml --weights runs/frozen/weights/best.pt --output runs/held-out
+python -m src.evaluation.detection --data datasets/frames/dataset.yaml --weights runs/frozen/weights/best.pt --output runs/held-out
 ```
 
 The evaluator checks the dataset and ordered classes, then runs detector validation on `split="test"` and writes `metrics.json` with the weight digest and image size in the run directory. For a separate collection, use [test-only conversion](evaluation.md#prepare-an-independent-test-set) to keep every photo in the test split. Segmentation evaluation also requires [reference masks](evaluation.md#reference-masks).
 
 ## Aircraft class IDs
 
-Read down each column. IDs start at zero and follow [`CLASS_NAMES`](../../data/common.py). For example, the first number in the [full-frame example](#class-ids-and-full-frames) is `27` because its label is `F16`. The [detector loader](../../core/weights.py) checks that the checkpoint uses this exact mapping.
+Read down each column. IDs start at zero and follow [`CLASS_NAMES`](../../src/data/common.py). For example, the first number in the [full-frame example](#class-ids-and-full-frames) is `27` because its label is `F16`. The [detector loader](../../src/core/weights.py) checks that the checkpoint uses this exact mapping.
 
 | IDs 0–19 | IDs 20–39 | IDs 40–59 | IDs 60–76 |
 | --- | --- | --- | --- |
@@ -129,7 +164,7 @@ Read down each column. IDs start at zero and follow [`CLASS_NAMES`](../../data/c
 
 ## Friend and enemy categories
 
-The detector predicts a type. The [lookup in `data/common.py`](../../data/common.py) maps it to `Friend` or `Enemy` and falls back to `Unknown` for an unrecognized label. The two groups come from [SkyWarden’s original class lists](https://github.com/Arpan01574/SkyWarden/blob/ae0654212a753282fcd31c664944fca2995914dd/app.py). The alias `FA18` normalizes to `F18` (ID 28, `Friend`). These display rules cannot establish who operates an aircraft or its intent.
+The detector predicts a type. The [lookup in `src/data/common.py`](../../src/data/common.py) maps it to `Friend` or `Enemy` and falls back to `Unknown` for an unrecognized label. The two groups come from [SkyWarden’s original class lists](https://github.com/Arpan01574/SkyWarden/blob/ae0654212a753282fcd31c664944fca2995914dd/app.py). The alias `FA18` normalizes to `F18` (ID 28, `Friend`). These display rules cannot establish who operates an aircraft or its intent.
 
 | Category | Count | Aircraft types |
 | --- | ---: | --- |

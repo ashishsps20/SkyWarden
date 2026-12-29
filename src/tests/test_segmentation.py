@@ -11,10 +11,10 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 
-from core import segmentation
-from core.detector import Detection
-from core.render import export_csv, export_png
-from core.segmentation import Segment, combine_masks, mask_union, segment_boxes
+from src.core import segmentation
+from src.core.detector import Detection
+from src.core.render import export_csv, export_png
+from src.core.segmentation import Segment, combine_masks, mask_union, segment_boxes
 
 
 class SegmentationTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class SegmentationTests(unittest.TestCase):
         import torch
         from segment_anything.modeling.image_encoder import Attention
 
-        from core.sam_cpu import SequentialHeadAttention
+        from src.core.sam_cpu import SequentialHeadAttention
 
         with torch.random.fork_rng(devices=[]), torch.inference_mode():
             torch.manual_seed(42)

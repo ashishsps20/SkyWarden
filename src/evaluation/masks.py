@@ -8,11 +8,17 @@ import numpy as np
 import yaml
 from PIL import Image
 
-from core import CHECKPOINT
-from core.detector import MIN_SCORE, Detection, predict, read_image
-from core.segmentation import CHECKPOINTS, fetch_base, load_sam, mask_union, segment_boxes
-from data.common import CLASS_NAMES, dataset_image, file_sha256, new_output
-from data.dataset import check_dataset, read_boxes
+from src.core import CHECKPOINT
+from src.core.detector import MIN_SCORE, Detection, predict, read_image
+from src.core.segmentation import (
+    CHECKPOINTS,
+    fetch_base,
+    load_sam,
+    mask_union,
+    segment_boxes,
+)
+from src.data.common import CLASS_NAMES, dataset_image, file_sha256, new_output
+from src.data.dataset import check_dataset, read_boxes
 
 
 def read_pair(photo, reference):
@@ -112,7 +118,9 @@ def evaluate(args):
             if bool(boxes) != bool(truth.any()):
                 raise ValueError(f"Label and reference disagree on aircraft presence: {photo}")
             if args.prompts == "detector":
-                boxes = predict(image, weights, stat.st_mtime_ns, stat.st_size)
+                boxes = predict(
+                    image, weights, stat.st_mtime_ns, stat.st_size, report["detector_sha256"]
+                )
             report["images"].append(
                 {
                     "file": photo.name,
@@ -138,6 +146,7 @@ def evaluate(args):
             json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
         )
     print(f"Mask metrics written to {output / 'metrics.json'}")
+    return report
 
 
 def main():

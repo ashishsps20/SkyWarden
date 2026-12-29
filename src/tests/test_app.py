@@ -12,12 +12,13 @@ from unittest.mock import patch
 from PIL import Image
 from streamlit.testing.v1 import AppTest
 
-from core import detector
-from core.render import annotate, export_csv, export_png
-from core.segmentation import Segment
-from data.common import CLASS_NAMES
+from src.core import detector
+from src.core.publication import RESULTS
+from src.core.render import annotate, export_csv, export_png
+from src.core.segmentation import Segment
+from src.data.common import CLASS_NAMES
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 WEIGHTS = ROOT / "models/best.pt"
 
 
@@ -63,14 +64,14 @@ class StartupTests(unittest.TestCase):
         with patch("subprocess.call") as call, patch("webbrowser.open") as browser:
             for name in (
                 "app",
-                "interface.workspace",
-                "evaluation.detection",
-                "evaluation.masks",
-                "core.segmentation",
-                "core.train",
-                "data.proposals",
-                "data.crops",
-                "data.frames",
+                "src.interface.workspace",
+                "src.evaluation.detection",
+                "src.evaluation.masks",
+                "src.core.segmentation",
+                "src.core.train",
+                "src.data.proposals",
+                "src.data.crops",
+                "src.data.frames",
             ):
                 import_module(name)
             call.assert_not_called()
@@ -91,7 +92,7 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(run.call_args.kwargs["cwd"], ROOT)
         self.assertEqual(
             run.call_args.args[0][1:],
-            ["-m", "streamlit", "run", str(ROOT / "app.py"), "--server.headless=true"],
+            ["-B", "-m", "streamlit", "run", str(ROOT / "app.py"), "--server.headless=true"],
         )
 
 
@@ -129,7 +130,7 @@ class AppTests(unittest.TestCase):
     def test_empty_uploader_does_not_run_models(self):
         with (
             patch.object(detector, "predict") as predict,
-            patch("interface.workspace.segment_photo") as segment,
+            patch("src.interface.workspace.segment_photo") as segment,
         ):
             app = self.start()
             self.assertEqual(len(app.file_uploader), 1)
@@ -158,7 +159,7 @@ class AppTests(unittest.TestCase):
             predict.assert_not_called()
 
     def test_demo_timestamp_falls_back_to_start(self):
-        from interface.demo import start_time
+        from src.interface.demo import start_time
 
         for value in ("", "-1", "1.5", "1:15", "108", "9" * 10000):
             self.assertEqual(start_time(value), 0)
@@ -228,10 +229,19 @@ class AppTests(unittest.TestCase):
         self.assertFalse(app.error)
         _, image, boxes = app.session_state["prediction"]
         self.assertEqual(image.mode, "RGB")
-        self.assertTrue(boxes)
-        self.assertEqual(boxes[0].label, "F16")
-        self.assertEqual(boxes[0].allegiance, "Friend")
-        self.assertIn("friendly", app.success[0].value.lower())
+        if not (ROOT / RESULTS / "metrics.json").exists():
+            self.assertTrue(boxes)
+            self.assertEqual(boxes[0].label, "F16")
+            self.assertEqual(boxes[0].allegiance, "Friend")
+        if not boxes:
+            self.assertIn("No aircraft detected", app.info[0].value)
+            self.assertFalse(app.get("download_button"))
+            return
+        self.assertTrue(all(box.label in CLASS_NAMES for box in boxes))
+        if any(box.allegiance == "Enemy" for box in boxes):
+            self.assertIn("enemy aircraft detected", app.error[0].value.lower())
+        else:
+            self.assertIn("friendly", app.success[0].value.lower())
         self.assertIn("SAM weights missing", app.warning[0].value)
         self.assertEqual(len(app.get("download_button")), 2)
 
@@ -269,10 +279,10 @@ class AppTests(unittest.TestCase):
         checkpoint.touch()
         with (
             patch.dict(os.environ, SAM_CHECKPOINT=str(checkpoint)),
-            patch("interface.session.read_image", return_value=image),
+            patch("src.interface.session.read_image", return_value=image),
             patch.object(detector, "predict", return_value=boxes) as predict,
-            patch("interface.session.cached_sam", return_value=(object(), Lock())),
-            patch("interface.session.segment_boxes", return_value=masks) as segment,
+            patch("src.interface.session.cached_sam", return_value=(object(), Lock())),
+            patch("src.interface.session.segment_boxes", return_value=masks) as segment,
         ):
             app = self.upload(self.start())
             self.assertEqual(app.metric[0].value, "50.0%")

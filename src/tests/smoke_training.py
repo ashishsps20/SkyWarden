@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
@@ -39,22 +39,26 @@ def main():
                 timeout=300,
             )
 
-        for i, split in enumerate(["train"] * 4 + ["val", "test"]):
+        for i in range(6):
             image = Image.new("RGB", (64, 64), (i * 25, 110, 180))
             image.save(tmp / "inputs" / f"i{i}.png")
             (tmp / "inputs" / f"i{i}.csv").write_text(
                 f"filename,width,height,class,xmin,ymin,xmax,ymax\ni{i}.png,64,64,F16,10,10,50,50\n"
             )
+        run("src.data.frames", tmp / "inputs", tmp / "full")
+        # Preserve the frame converter's actual split for each derived crop.
+        for split in ("train", "val", "test"):
             folder = tmp / "crops" / split / "F16"
             folder.mkdir(parents=True, exist_ok=True)
-            image.save(folder / f"i{i}.png")
+            for frame in (tmp / "full" / split / "images").glob("*.png"):
+                with Image.open(frame) as image:
+                    image.crop((10, 10, 50, 50)).save(folder / frame.name)
 
-        run("data.frames", tmp / "inputs", tmp / "full")
-        run("data.crops", tmp / "crops", tmp / "cropped")
+        run("src.data.crops", tmp / "crops", tmp / "cropped")
         weights = []
         for stage, data in [("full", "full"), ("frozen", "full"), ("crops", "cropped")]:
             run(
-                "core.train",
+                "src.core.train",
                 stage,
                 "--data",
                 tmp / data / "dataset.yaml",
@@ -71,8 +75,11 @@ def main():
                 *weights,
             )
             checkpoint = tmp / "runs" / stage / "weights" / "best.pt"
-            if not checkpoint.is_file():
-                raise RuntimeError(f"{stage} did not save a checkpoint")
+            if (
+                not checkpoint.is_file()
+                or not (checkpoint.parent.parent / "training.json").is_file()
+            ):
+                raise RuntimeError(f"{stage} did not save a checkpoint and training record")
             weights = ["--weights", checkpoint]
             print(f"{stage} checkpoint verified", flush=True)
 

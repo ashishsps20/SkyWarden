@@ -8,7 +8,7 @@ from zipfile import is_zipfile
 import numpy as np
 from PIL import Image, ImageChops
 
-from data.common import file_sha256
+from src.data.common import file_sha256
 
 from . import ROOT
 
@@ -28,7 +28,7 @@ def verify_base(path):
     if file_sha256(path) != BASE_SHA256:
         raise ValueError(
             f"SAM ViT-B checksum mismatch for {path}. Move the file aside and run "
-            "python -m core.segmentation --download again."
+            "python -m src.core.segmentation --download again."
         )
 
 

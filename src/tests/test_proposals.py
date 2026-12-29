@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 from PIL import Image
 
-from data.proposals import export_proposals, proposal
+from src.data.proposals import export_proposals, proposal
 
 
 class ProposalTests(unittest.TestCase):

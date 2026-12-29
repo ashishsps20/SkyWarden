@@ -9,9 +9,9 @@ from tempfile import TemporaryDirectory
 import yaml
 from PIL import Image
 
-from data import crops as crop
-from data import frames
-from data.common import (
+from src.data import crops as crop
+from src.data import frames
+from src.data.common import (
     ALLEGIANCE_MAP,
     CLASS_NAMES,
     ENEMY_CLASSES,
@@ -20,7 +20,7 @@ from data.common import (
     class_id,
     normalize_class_name,
 )
-from data.dataset import check_dataset
+from src.data.dataset import check_dataset
 
 
 def snapshot(directory):

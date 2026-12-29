@@ -19,7 +19,7 @@ def launch():
         pass
     local = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     python = str(local) if local.is_file() else sys.executable
-    command = [python, "-m", "streamlit", "run", str(ROOT / "app.py"), *sys.argv[1:]]
+    command = [python, "-B", "-m", "streamlit", "run", str(ROOT / "app.py"), *sys.argv[1:]]
     # Streamlit looks for .streamlit/config.toml in the working directory.
     raise SystemExit(subprocess.call(command, cwd=ROOT))
 
@@ -30,8 +30,8 @@ if __name__ == "__main__":
 
     # The recording needs no model imports or downloads.
     if "demo" in st.query_params:
-        from interface.demo import main
+        from src.interface.demo import main
     else:
-        from interface.workspace import main
+        from src.interface.workspace import main
 
     main()

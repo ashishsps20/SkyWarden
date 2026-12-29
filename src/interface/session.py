@@ -1,27 +1,58 @@
 """Manage the Streamlit session and the shared segmentation model."""
 
 import hashlib
+import json
 from io import BytesIO
 from threading import Lock
 
 import streamlit as st
 
-from core import ROOT, detector
-from core.detector import LOG, model_path, read_image, setting
-from core.segmentation import CHECKPOINTS, DEFAULT_SAM, fetch_base, load_sam, segment_boxes
+from src.core import CHECKPOINT, ROOT, detector
+from src.core.detector import LOG, model_path, read_image, setting
+from src.core.publication import RESULTS, recover
+from src.core.segmentation import (
+    CHECKPOINTS,
+    DEFAULT_SAM,
+    fetch_base,
+    load_sam,
+    segment_boxes,
+)
+from src.data.common import file_sha256
+from src.evaluation.records import scores
 
 
-def prediction(data):
+@st.cache_data(max_entries=1, show_spinner=False)
+def _verified_digest(path, identity, expected):
+    if file_sha256(path) != expected:
+        raise ValueError("Published detector and metrics differ. Restore the matching files.")
+    return expected
+
+
+def active_report():
+    """Only show test results for the matching published detector."""
+    recover(ROOT)
+    report = ROOT / RESULTS / "metrics.json"
+    if not report.exists() or model_path() != CHECKPOINT:
+        return None
+    record = json.loads(report.read_text(encoding="utf-8"))
+    stats = CHECKPOINT.stat()
+    identity = (stats.st_ino, stats.st_mtime_ns, stats.st_ctime_ns, stats.st_size)
+    _verified_digest(CHECKPOINT, identity, record["weights_sha256"])
+    record["metrics"] = scores(record["metrics"])
+    return record
+
+
+def prediction(data, revision=None):
     """Retain just one image and its boxes in the current viewer's session."""
     path = model_path()
     stats = path.stat()
-    key = (hashlib.sha256(data).digest(), path, stats.st_mtime_ns, stats.st_size)
+    key = (hashlib.sha256(data).digest(), path, stats.st_mtime_ns, stats.st_size, revision)
     previous = st.session_state.get("prediction")
     if previous is None or previous[0] != key:
         st.session_state.pop("prediction", None)
         st.session_state.pop("segments", None)
         image = read_image(BytesIO(data))
-        boxes = detector.predict(image, path, stats.st_mtime_ns, stats.st_size)
+        boxes = detector.predict(image, path, stats.st_mtime_ns, stats.st_size, revision)
         st.session_state.prediction = (key, image, boxes)
     return st.session_state.prediction[1:]
 

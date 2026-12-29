@@ -1,19 +1,33 @@
 """Keep published example measurements consistent with the current export contract."""
 
 import csv
+import re
 import unittest
 from pathlib import Path
 
 from PIL import Image
 
-from core.render import export_csv
-from data.common import allegiance
+from src.core.render import export_csv
+from src.data.common import allegiance
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 EXPORTS = ROOT / "docs" / "assets" / "exports"
 
 
 class DemoTests(unittest.TestCase):
+    def test_offline_player_references_resolve(self):
+        player = ROOT / "docs" / "assets" / "demo" / "index.html"
+        html = player.read_text(encoding="utf-8")
+        links = re.findall(r'(?:href|src|poster)="([^"]+)"', html)
+        self.assertIn("SkyWarden-demo.mp4", links)
+        for link in links:
+            if link.startswith(("https://", "#")):
+                continue
+            with self.subTest(link=link):
+                target = (player.parent / link.partition("#")[0]).resolve()
+                self.assertTrue(target.is_relative_to(ROOT))
+                self.assertTrue(target.is_file())
+
     def test_product_tour_panels_match(self):
         screenshots = ROOT / "docs" / "assets" / "screenshots"
         with (
@@ -25,13 +39,13 @@ class DemoTests(unittest.TestCase):
             enemy.verify()
 
     def test_examples_use_current_fields_and_class_mapping(self):
-        fields = next(csv.reader(export_csv([], (1, 1), []).splitlines()))
+        header = export_csv([], (1, 1), [])
+        fields = next(csv.reader(header.splitlines()))
         for folder in (EXPORTS, EXPORTS / "enemy", EXPORTS / "paired"):
             with self.subTest(folder=folder.name):
                 with (folder / "skywarden.csv").open(encoding="utf-8", newline="") as stream:
-                    reader = csv.DictReader(stream)
-                    self.assertEqual(reader.fieldnames, fields)
-                    rows = list(reader)
+                    self.assertEqual(stream.readline(), header)
+                    rows = list(csv.DictReader(stream, fieldnames=fields))
                 self.assertTrue(rows)
                 for index, row in enumerate(rows, 1):
                     self.assertEqual(int(row["id"]), index)

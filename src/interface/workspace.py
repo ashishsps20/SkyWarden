@@ -5,11 +5,11 @@ from pathlib import Path
 
 import streamlit as st
 
-from core.detector import LOG, MAX_MB, MIN_SCORE, summarize_allegiance
-from core.render import annotate, export_csv, export_png
-from core.segmentation import combine_masks
+from src.core.detector import LOG, MAX_MB, MIN_SCORE, summarize_allegiance
+from src.core.render import annotate, export_csv, export_png
+from src.core.segmentation import combine_masks
 
-from .session import prediction, segment_photo
+from .session import active_report, prediction, segment_photo
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
@@ -156,45 +156,31 @@ def show_results(image, boxes):
             if selected:
                 mask, tinted = combine_masks(image, selected, visible)
                 overlay = annotate(tinted, visible)
-                if counts["Unknown"]:
-                    st.caption(
-                        "Green marks Friend, red marks Enemy and gray marks Unknown. "
-                        "Open Mask to isolate the combined silhouette."
-                    )
-                else:
-                    st.caption(
-                        "Green marks Friend and red marks Enemy. "
-                        "Open Mask to isolate the combined silhouette."
-                    )
-                st.download_button(
-                    "Save segmented image",
-                    export_png(overlay),
-                    "skywarden.png",
-                    "image/png",
-                    icon=":material/download:",
-                    width="stretch",
-                    type="primary",
-                    on_click="ignore",
+                legend = (
+                    "Green marks Friend, red marks Enemy and gray marks Unknown."
+                    if counts["Unknown"]
+                    else "Green marks Friend and red marks Enemy."
                 )
+                st.caption(f"{legend} Open Mask to isolate the combined silhouette.")
+            elif overlay is image:
+                overlay = annotate(image, visible)
+            st.download_button(
+                "Save segmented image" if selected else "Save box preview",
+                export_png(overlay),
+                "skywarden.png" if selected else "skywarden-boxes.png",
+                "image/png",
+                icon=":material/download:",
+                width="stretch",
+                type="primary",
+                on_click="ignore",
+            )
+            if selected:
                 st.download_button(
                     "Download mask · PNG",
                     export_png(mask),
                     "skywarden-mask.png",
                     "image/png",
                     width="stretch",
-                    on_click="ignore",
-                )
-            else:
-                if overlay is image:
-                    overlay = annotate(image, visible)
-                st.download_button(
-                    "Save box preview",
-                    export_png(overlay),
-                    "skywarden-boxes.png",
-                    "image/png",
-                    icon=":material/download:",
-                    width="stretch",
-                    type="primary",
                     on_click="ignore",
                 )
             st.download_button(
@@ -287,10 +273,22 @@ def main():
         header = header.replace("{" + name + "}", "data:image/svg+xml;base64," + encoded)
     st.html(header)
     data = upload_photo()
-    if data is None:
-        return
     try:
-        image, boxes = prediction(data)
+        report = active_report()
+        revision = None
+        if report:
+            revision = report["weights_sha256"]
+            scores = report["metrics"]
+            st.caption(
+                f"Detector {revision[:10]} · {report['test']['images']:,} test photos · "
+                f"Precision {scores['metrics/precision(B)']:.1%} · "
+                f"Recall {scores['metrics/recall(B)']:.1%} · "
+                f"mAP50 {scores['metrics/mAP50(B)']:.1%} · "
+                f"mAP50–95 {scores['metrics/mAP50-95(B)']:.1%}"
+            )
+        if data is None:
+            return
+        image, boxes = prediction(data, revision)
     except FileNotFoundError:
         st.error("Missing model weights. Check models/best.pt or YOLO_MODEL_PATH.")
     except ValueError as error:
